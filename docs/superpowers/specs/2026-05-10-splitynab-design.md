@@ -1,11 +1,11 @@
-# SplitYNAB (Android) — Design Spec
+# SplitYNAB — Android V1 Design Spec
 
 Date: 2026-05-10  
 Status: Draft (approved in chat; pending implementation)  
 
 ## Summary
 
-Build an Android app that automates the “YNAB + Splitwise” workflow for two people (e.g., spouses/roommates) by:
+Build an Android V1 app that automates the “YNAB + Splitwise” workflow for shared expenses with known Splitwise people (e.g., spouse, roommate, friends, family) by:
 
 - Reviewing **yesterday’s** imported YNAB transactions in-app (approval-first).
 - On the next day, submitting changes to:
@@ -15,6 +15,8 @@ Build an Android app that automates the “YNAB + Splitwise” workflow for two 
 
 The app uses a local model (Gemma-family on-device) to propose categorization and rule updates, but keeps outputs deterministic by enforcing JSON schemas, canonicalization, idempotency, and explicit user approval when uncertain.
 
+V1 is Android-only. The architecture should keep business logic portable so a future iOS app can be added after V1 by extracting the shared core into Kotlin Multiplatform (KMP).
+
 ## Goals
 
 - Approval-first UX: user reviews and approves proposals before any writes.
@@ -23,12 +25,16 @@ The app uses a local model (Gemma-family on-device) to propose categorization an
   - Every external write is logged and idempotent.
 - “Learns over time” without fine-tuning:
   - Store structured rules + approved examples and feed them back each time.
-- Two-person household support:
-  - Each person uses their own YNAB + Splitwise account on their own phone.
-  - Daily rollups flow between Splitwise accounts naturally (Splitwise shows expenses to both parties).
+- Known Splitwise people support:
+  - User configures spouse, roommate, friends, or family as known people using their Splitwise profiles.
+  - Each person may use their own YNAB + Splitwise account on their own phone.
+  - Daily rollups flow through Splitwise naturally (Splitwise shows expenses to involved people).
 - Batch/trip mode:
   - User can select multiple transactions and apply a single template (“Replace all”).
   - Rollups remain daily; batch metadata is preserved for audit/reporting.
+- iOS-ready architecture:
+  - Keep domain logic, schemas, rule evaluation, reporting math, and API contracts isolated from Android UI/framework code.
+  - Defer iOS implementation until after Android V1 proves the workflow.
 
 ## Non-goals (v1)
 
@@ -36,6 +42,7 @@ The app uses a local model (Gemma-family on-device) to propose categorization an
 - Shared household memory sync (we start with per-person local memory; add encrypted sync later).
 - Relying on published Splitwise free-tier numeric limits (we treat failures as variable and queue/retry).
 - Uploading any transaction data to a server by default.
+- iOS app implementation in V1.
 
 ## Key definitions
 
@@ -58,13 +65,35 @@ The app uses a local model (Gemma-family on-device) to propose categorization an
 ### Modules
 
 - `integration/ynab`: auth, plans, accounts, categories, transactions read/write, category creation.
-- `integration/splitwise`: auth, expenses read/write, rollup creation, spouse-rollup ingestion.
+- `integration/splitwise`: auth, expenses read/write, rollup creation, known-person rollup ingestion.
 - `domain/proposals`: builds per-transaction proposals and per-day submit plans.
 - `domain/batching`: batch/trip templates; selection tools; recurring-charge exclusion heuristics.
+- `domain/entities`: known Splitwise people, default ratios, and relationship labels such as spouse/roommate/friend/family.
 - `memory`: structured rule store + example store + retrieval.
 - `llm`: provider abstraction (AI Core → LiteRT-LM fallback), JSON-only outputs, validation.
 - `audit`: append-only log of model IO, user edits, API calls, and outcomes.
 - `ui`: Compose screens and flows described below.
+
+### Platform strategy
+
+V1 is Android-only:
+
+- UI: Jetpack Compose with Material 3.
+- Secure storage: Android Keystore-backed token storage.
+- Background work: Android WorkManager.
+- Local model runtime: Android AI Core first, LiteRT-LM fallback.
+
+Post-V1 iOS expansion:
+
+- Extract shared domain logic into Kotlin Multiplatform:
+  - API clients
+  - proposal engine
+  - rollup JSON schemas
+  - rule evaluation
+  - reporting logic
+  - idempotency keys
+- Add an iOS app later with either SwiftUI for the most native Apple feel or Compose Multiplatform if shared UI becomes more important.
+- V1 should avoid Android framework dependencies inside domain modules so this extraction is straightforward.
 
 ### Storage (local-first)
 
@@ -74,7 +103,9 @@ Room DB tables (minimum):
 - `ImportedTxn`: imported YNAB txn snapshots for “yesterday inbox”.
 - `Proposal`: suggested split categories + splitwise ratio/people + questions + status.
 - `SplitwiseRollup`: rollup status, retry schedule, response metadata.
+- `SubmitPlan`: durable plan for one submit attempt, including per-write status and retry/repair state.
 - `Link`: idempotency keys and mapping between (YNAB txns) ↔ (Splitwise rollup item) ↔ (created YNAB txns).
+- `KnownPerson`: Splitwise user profile, display name, relationship label, default split ratio, active/inactive state.
 - `Rule`: structured rules (payee/merchant matchers → actions).
 - `Example`: approved examples used for retrieval-based “learning”.
 - `AuditEvent`: append-only audit log.
@@ -94,6 +125,22 @@ Bottom tabs:
 3. **Submit**: pending rollups and YNAB writes; “dry run” preview; execute.
 4. **Audit**: log of everything (inputs → model outputs → edits → API writes).
 5. **Chat**: natural-language “teach the system” edits to rules with before/after diff.
+
+### First-run setup
+
+Required setup steps:
+
+- Connect YNAB and select:
+  - budget
+  - credit-card account(s) to monitor
+  - bank account used for manually added Splitwise-related entries from friends/family (for example, Bank of America)
+  - clearing category for the offsetting inflow entry
+- Connect Splitwise and select:
+  - default group, if applicable
+  - known people (spouse, roommate, friends, family) from Splitwise profiles
+  - default split ratios per known person/group
+- Fetch YNAB categories and show dropdowns for setup choices.
+- If the user skips selecting a clearing category, show an explicit confirmation before creating `Splitwise` / `Splitwise Clearing`.
 
 ### Inbox
 
@@ -149,6 +196,19 @@ For a given rollup date (yesterday):
   - “Trip with spouse May 1–May 5.”
   - “Costco: 70% groceries, 30% household.”
 
+### Submit queue and recovery
+
+- Every submit creates a durable `SubmitPlan` before API writes begin.
+- Each external write has a stable idempotency key and lifecycle state:
+  - `pending`
+  - `blocked`
+  - `posted`
+  - `failed_retryable`
+  - `failed_needs_user`
+  - `completed`
+- If a failure happens after some writes succeed, the app does not hide the partial state. It shows exactly which Splitwise/YNAB writes succeeded and which remain pending.
+- Retry uses stored links and idempotency keys first so re-running Submit cannot create duplicate Splitwise expenses or duplicate YNAB entries.
+
 ## Determinism: memory + model + normalization
 
 ### Category selection policy
@@ -160,7 +220,7 @@ For a given rollup date (yesterday):
 First-run bootstrap:
 
 - On first launch, fetch YNAB categories and show dropdowns.
-- If user skips selection, create category group + category (e.g., `Splitwise` / `Splitwise Clearing`) and refresh the cache.
+- If user skips selecting a clearing category, ask for explicit confirmation before creating category group + category (e.g., `Splitwise` / `Splitwise Clearing`) and refreshing the cache.
 
 ### Confidence
 
@@ -198,12 +258,18 @@ Machine JSON schema (v1):
 - `people` (Splitwise user IDs)
 - `items[]` where each item includes:
   - `ynab` (best-effort reference: date, amount, merchant_key, payee/memo)
-  - `approved_category_splits[]` (category_id + amount)
+  - `approved_category_splits[]` (source category name/group + amount; source YNAB category IDs are optional debug metadata only and are not used for mapping)
   - `batch_id` (optional)
 
 Human summary:
 
 - A readable list of items and totals for quick inspection in Splitwise.
+
+Category identity across people:
+
+- A rollup created by another person should never require or trust that person’s YNAB category IDs.
+- When ingesting someone else’s rollup, the app maps category names, category groups, merchant keys, and local rules to the current user’s own YNAB category IDs.
+- If a category cannot be mapped confidently in the current user’s YNAB budget, the app asks for approval and category selection.
 
 ## Submit pipeline (per person)
 
@@ -221,15 +287,22 @@ For rollup_date = yesterday:
      - Create a new split transaction and mark “Needs Match in YNAB”.
 5. Record all API responses and local links for dedupe and audit.
 
-## Spouse rollup ingestion → my YNAB bank-account entries
+Atomicity rule:
+
+- Splitwise and YNAB writes are treated as one logical submit unit.
+- If Splitwise fails, YNAB writes are not attempted.
+- If Splitwise succeeds but one or more YNAB writes fail, the app records a partial-submit state and keeps the failed YNAB work in a retry/repair queue.
+- The Submit screen must show pending, blocked, partial, and completed work clearly so the user can finish unresolved items later without creating duplicates.
+
+## Known-person rollup ingestion → my YNAB bank-account entries
 
 Trigger (approved): only ingest when the expense is a **daily rollup** for yesterday (not arbitrary Splitwise expenses).
 
-When spouse rollup appears in my Splitwise:
+When another known person’s rollup appears in my Splitwise:
 
 1. Parse the JSON machine block.
 2. For each item involving me:
-   - Derive the category from the rollup data.
+   - Derive the local YNAB category from the rollup data (category names/groups, merchant keys, and local rules).
    - If uncertain: require approval (no defaulting).
 3. On submit, create two YNAB bank-account entries (net $0):
    - Outflow: category A (derived) for my share
@@ -270,4 +343,3 @@ Reports are local-only by default and fully auditable:
 - Confirm exact YNAB API behavior for modifying already-imported transactions to add splits.
 - Confirm best-practice delta sync strategy for YNAB transactions and Splitwise expenses.
 - Decide initial “merchant_key” normalization rules and test against real-world payees.
-
