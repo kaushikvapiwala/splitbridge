@@ -6,3 +6,27 @@ local.properties
 *.iml
 .DS_Store
 
+# Android Studio / Gradle
+captures/
+*.log
+*.hprof
+.externalNativeBuild/
+.cxx/
+
+# Signing keys (never commit)
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+*.p8
+
+# Fastlane
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/
+fastlane/test_output/
+
+# Env files (if you ever use them)
+.env
+.env.*
