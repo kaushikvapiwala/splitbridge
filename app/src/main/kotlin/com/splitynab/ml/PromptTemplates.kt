@@ -1,0 +1,53 @@
+package com.splitynab.ml
+
+import com.splitynab.data.TrainingExampleEntity
+import com.splitynab.data.ynab.YnabCategory
+import com.splitynab.domain.TransactionContext
+
+object PromptTemplates {
+  fun buildSuggestionPrompt(
+    tx: TransactionContext,
+    categories: List<YnabCategory>,
+    examples: List<TrainingExampleEntity>,
+  ): String {
+    val categoryList = categories.take(120).joinToString("\n") { "- ${it.id}: ${it.name}" }
+    val exampleText =
+      if (examples.isEmpty()) {
+        "(none)"
+      } else {
+        examples.joinToString("\n") {
+          "- payee=${it.payee} memo=${it.memo ?: ""} amountMilliunits=${it.amountMilliunits} splits=${it.jsonSplits}"
+        }
+      }
+
+    return """
+You are helping categorize a YNAB credit-card transaction by splitting it into YNAB categories.
+
+Return ONLY valid JSON, with this schema:
+{
+  "confidence": number,  // 0.0 to 1.0
+  "splits": [ { "categoryId": string, "amountMilliunits": integer } ],
+  "question": string|null // ask a clarifying question if needed
+}
+
+Constraints:
+- The sum of all "amountMilliunits" must equal ${tx.amountMilliunits}.
+- Use only categoryId values from the provided category list.
+- If you are not confident, set confidence < 0.6 and set "question".
+
+Transaction:
+- id: ${tx.transactionId}
+- date: ${tx.date}
+- payee: ${tx.payee}
+- memo: ${tx.memo ?: ""}
+- amountMilliunits: ${tx.amountMilliunits}
+
+Known categories (id: name):
+$categoryList
+
+Recent user-approved examples for this payee:
+$exampleText
+""".trim()
+  }
+}
+
