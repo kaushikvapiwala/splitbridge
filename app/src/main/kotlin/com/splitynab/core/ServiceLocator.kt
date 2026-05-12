@@ -2,6 +2,9 @@ package com.splitynab.core
 
 import android.content.Context
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
+import com.splitynab.adapters.ml.CategorizerPortAdapter
+import com.splitynab.adapters.splitwise.SplitwisePortAdapter
+import com.splitynab.adapters.ynab.YnabPortAdapter
 import com.splitynab.data.AppDatabase
 import com.splitynab.data.SettingsStore
 import com.splitynab.data.splitwise.SplitwiseApi
@@ -11,6 +14,12 @@ import com.splitynab.data.ynab.YnabRepository
 import com.splitynab.ml.CompositeCategorizer
 import com.splitynab.ml.HeuristicCategorizer
 import com.splitynab.ml.MlKitPromptCategorizer
+import com.splitynab.domain.model.SplitProposal
+import com.splitynab.domain.port.CategorizerPort
+import com.splitynab.domain.port.RuleStorePort
+import com.splitynab.domain.port.SplitwisePort
+import com.splitynab.domain.port.YnabPort
+import com.splitynab.domain.usecase.BuildReviewProposalUseCase
 import kotlinx.serialization.ExperimentalSerializationApi
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -29,6 +38,16 @@ object ServiceLocator {
   lateinit var splitwiseRepository: SplitwiseRepository
     private set
   lateinit var categorizer: CompositeCategorizer
+    private set
+  lateinit var ynabPort: YnabPort
+    private set
+  lateinit var splitwisePort: SplitwisePort
+    private set
+  lateinit var categorizerPort: CategorizerPort
+    private set
+  lateinit var ruleStorePort: RuleStorePort
+    private set
+  lateinit var buildReviewProposalUseCase: BuildReviewProposalUseCase
     private set
 
   @OptIn(ExperimentalSerializationApi::class)
@@ -71,7 +90,23 @@ object ServiceLocator {
         fallback = HeuristicCategorizer(db.trainingExampleDao()),
       )
 
+    ynabPort = YnabPortAdapter(ynabRepository)
+    splitwisePort = SplitwisePortAdapter(splitwiseRepository)
+    categorizerPort = CategorizerPortAdapter(categorizer)
+    ruleStorePort = NoopRuleStorePort()
+    buildReviewProposalUseCase =
+      BuildReviewProposalUseCase(
+        ynabPort = ynabPort,
+        categorizerPort = categorizerPort,
+        ruleStorePort = ruleStorePort,
+      )
+
     initialized = true
   }
-}
 
+  private class NoopRuleStorePort : RuleStorePort {
+    override suspend fun upsertRule(ruleText: String) = Unit
+
+    override suspend fun findPayeeRule(payee: String): SplitProposal? = null
+  }
+}

@@ -42,8 +42,8 @@ fun InboxScreen(navController: NavController, vm: AppViewModel = viewModel()) {
           horizontalArrangement = Arrangement.SpaceBetween,
         ) {
           Column(modifier = Modifier.weight(1f)) {
-            Text(tx.payeeName ?: "(unknown)", style = MaterialTheme.typography.titleMedium)
-            Text("Date: ${tx.date}  Amount: ${tx.amount}")
+            Text(tx.payee ?: "(unknown)", style = MaterialTheme.typography.titleMedium)
+            Text("Date: ${tx.date}  Amount: ${tx.amountMilliunits}")
             if (!tx.memo.isNullOrBlank()) Text(tx.memo!!)
           }
         }
@@ -51,4 +51,3 @@ fun InboxScreen(navController: NavController, vm: AppViewModel = viewModel()) {
     }
   }
 }
-

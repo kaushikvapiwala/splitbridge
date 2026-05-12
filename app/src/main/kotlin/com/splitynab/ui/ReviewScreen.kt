@@ -14,40 +14,27 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import com.splitynab.core.ServiceLocator
-import com.splitynab.data.TrainingExampleEntity
-import kotlinx.coroutines.launch
 
 @Composable
 fun ReviewScreen(navController: NavController, transactionId: String, vm: AppViewModel = viewModel()) {
   val txs by vm.transactions.collectAsState()
-  val categories by vm.categories.collectAsState()
   val tx = txs.firstOrNull { it.id == transactionId }
 
   var suggestionText by remember { mutableStateOf("Loading...") }
   var questionText by remember { mutableStateOf<String?>(null) }
   var rawSplits by remember { mutableStateOf<String?>(null) }
-  val scope = rememberCoroutineScope()
 
-  LaunchedEffect(transactionId, tx, categories) {
-    if (tx == null || categories.isEmpty()) return@LaunchedEffect
-    val context = vm.reviewContext(tx)
-    val suggestion = ServiceLocator.categorizer.suggest(context, categories)
+  LaunchedEffect(transactionId, tx) {
+    if (tx == null) return@LaunchedEffect
+    val suggestion = vm.buildReviewSuggestion(transactionId) ?: return@LaunchedEffect
     questionText = suggestion.question
-    rawSplits = suggestion.splits.joinToString(prefix = "[", postfix = "]") {
-      """{"categoryId":"${it.categoryId}","amountMilliunits":${it.amountMilliunits}}"""
-    }
-    suggestionText =
-      buildString {
-        appendLine("Confidence: ${"%.2f".format(suggestion.confidence)}")
-        suggestion.splits.forEach { s -> appendLine("- ${s.categoryId}: ${s.amountMilliunits}") }
-      }
+    rawSplits = suggestion.rawSplits
+    suggestionText = suggestion.text
   }
 
   Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -60,9 +47,9 @@ fun ReviewScreen(navController: NavController, transactionId: String, vm: AppVie
     Text("Transaction: $transactionId")
 
     if (tx != null) {
-      Text("Payee: ${tx.payeeName ?: "(unknown)"}")
+      Text("Payee: ${tx.payee ?: "(unknown)"}")
       Text("Date: ${tx.date}")
-      Text("Amount (milliunits): ${tx.amount}")
+      Text("Amount (milliunits): ${tx.amountMilliunits}")
     }
 
     if (!questionText.isNullOrBlank()) {
@@ -74,25 +61,8 @@ fun ReviewScreen(navController: NavController, transactionId: String, vm: AppVie
     Button(
       enabled = tx != null && rawSplits != null,
       onClick = {
-        val now = System.currentTimeMillis()
-        val payee = tx?.payeeName ?: "(unknown)"
-        val memo = tx?.memo
-        val amt = tx?.amount ?: 0L
-        val json = rawSplits ?: "[]"
-        val example =
-          TrainingExampleEntity(
-            payee = payee,
-            memo = memo,
-            amountMilliunits = amt,
-            jsonSplits = json,
-            createdAtEpochMs = now,
-          )
-        // Store as “approved” example. Wiring actual YNAB update + Splitwise creation is next.
-        ServiceLocator.init(getApplicationContext(navController))
-        val dao = ServiceLocator.db.trainingExampleDao()
-        scope.launch {
-          dao.insert(example)
-        }
+        val json = rawSplits ?: return@Button
+        vm.approveTrainingExample(transactionId, json)
       },
     ) {
       Text("Approve (stores example)")
@@ -104,6 +74,3 @@ fun ReviewScreen(navController: NavController, transactionId: String, vm: AppVie
     )
   }
 }
-
-private fun getApplicationContext(navController: NavController) =
-  navController.context.applicationContext
