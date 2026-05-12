@@ -5,6 +5,12 @@ import com.splitynab.domain.port.CategoryRef
 import com.splitynab.domain.port.ImportedTransactionRef
 import com.splitynab.domain.port.YnabPort
 
+/**
+ * Thin boundary adapter from domain ports to the YNAB repository.
+ *
+ * Policy: map data models to domain boundary models and propagate repository failures unchanged.
+ * Retries are intentionally owned by higher orchestration layers.
+ */
 class YnabPortAdapter(
   private val repository: YnabRepository,
 ) : YnabPort {

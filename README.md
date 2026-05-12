@@ -48,6 +48,20 @@ Why this wrapper exists:
 - Uses repo-local Gradle cache (`.gradle-user-home`) to avoid sandbox/home-directory lock issues in agent environments.
 - Keeps build commands predictable across local shell, Android Studio terminal, and Codex.
 
+## Architecture (Ports + Adapters)
+
+- **Domain core**
+  - `domain/model`: proposal and split models used by business logic.
+  - `domain/port`: boundary interfaces (`YnabPort`, `SplitwisePort`, `CategorizerPort`, etc.).
+  - `domain/usecase`: orchestration for proposal building/approval and review decisions.
+- **Adapters**
+  - `adapters/ynab`, `adapters/splitwise`, `adapters/ml` implement domain ports.
+  - Adapters are intentionally thin: mapping only, no embedded retry policy.
+  - Upstream failures are propagated to use-cases, where retry/backoff policy can be applied consistently.
+- **DI**
+  - Hilt composes the graph (`SplitYnabApplication`, `di/AppGraphModule`).
+  - UI/ViewModel consume injected use-cases; UI does not call repositories directly.
+
 ## Setup (local)
 
 1. Open this folder in Android Studio.

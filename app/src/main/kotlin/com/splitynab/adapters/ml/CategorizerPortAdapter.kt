@@ -9,6 +9,12 @@ import com.splitynab.domain.port.CategorizationInput
 import com.splitynab.domain.port.CategorizerPort
 import com.splitynab.domain.port.CategoryRef
 
+/**
+ * Domain boundary adapter for categorization suggestions.
+ *
+ * Policy: perform model mapping only, with no retry/catch logic in this layer. Categorizer errors
+ * are surfaced unchanged so use-cases can apply shared failure handling.
+ */
 class CategorizerPortAdapter(
   private val categorizer: Categorizer,
 ) : CategorizerPort {
