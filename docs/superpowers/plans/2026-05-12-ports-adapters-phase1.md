@@ -14,9 +14,9 @@
 
 **Files:**
 - Modify: `app/build.gradle.kts`
-- Create: `app/src/test/kotlin/com/splitynab/domain/ReviewDecisionPolicyTest.kt`
-- Create: `app/src/main/kotlin/com/splitynab/domain/model/ReviewModels.kt`
-- Create: `app/src/main/kotlin/com/splitynab/domain/port/Ports.kt`
+- Create: `app/src/test/kotlin/com/splitbridge/domain/ReviewDecisionPolicyTest.kt`
+- Create: `app/src/main/kotlin/com/splitbridge/domain/model/ReviewModels.kt`
+- Create: `app/src/main/kotlin/com/splitbridge/domain/port/Ports.kt`
 
 - [ ] Step 1: Add unit-test dependencies and test runner config.
 - [ ] Step 2: Write failing tests for confidence and "ask user" decision policy.
@@ -27,9 +27,9 @@
 ### Task 2: Proposal Use-Cases (Test First)
 
 **Files:**
-- Create: `app/src/test/kotlin/com/splitynab/domain/usecase/BuildReviewProposalUseCaseTest.kt`
-- Create: `app/src/main/kotlin/com/splitynab/domain/usecase/BuildReviewProposalUseCase.kt`
-- Create: `app/src/main/kotlin/com/splitynab/domain/usecase/ApproveProposalUseCase.kt`
+- Create: `app/src/test/kotlin/com/splitbridge/domain/usecase/BuildReviewProposalUseCaseTest.kt`
+- Create: `app/src/main/kotlin/com/splitbridge/domain/usecase/BuildReviewProposalUseCase.kt`
+- Create: `app/src/main/kotlin/com/splitbridge/domain/usecase/ApproveProposalUseCase.kt`
 
 - [ ] Step 1: Add failing tests for known merchant, unknown merchant, and low-confidence flows.
 - [ ] Step 2: Implement minimal use-cases over ports to satisfy tests.
@@ -40,10 +40,10 @@
 ### Task 3: Adapter Layer Over Existing Infrastructure
 
 **Files:**
-- Create: `app/src/main/kotlin/com/splitynab/adapters/ynab/YnabPortAdapter.kt`
-- Create: `app/src/main/kotlin/com/splitynab/adapters/splitwise/SplitwisePortAdapter.kt`
-- Create: `app/src/main/kotlin/com/splitynab/adapters/ml/CategorizerPortAdapter.kt`
-- Create: `app/src/test/kotlin/com/splitynab/adapters/AdaptersContractTest.kt`
+- Create: `app/src/main/kotlin/com/splitbridge/adapters/ynab/YnabPortAdapter.kt`
+- Create: `app/src/main/kotlin/com/splitbridge/adapters/splitwise/SplitwisePortAdapter.kt`
+- Create: `app/src/main/kotlin/com/splitbridge/adapters/ml/CategorizerPortAdapter.kt`
+- Create: `app/src/test/kotlin/com/splitbridge/adapters/AdaptersContractTest.kt`
 
 - [ ] Step 1: Write failing adapter contract tests around mapping and error behavior.
 - [ ] Step 2: Implement adapter wrappers against existing repositories/categorizer.
@@ -54,9 +54,9 @@
 ### Task 4: UI Decoupling (ViewModel to Use-Cases)
 
 **Files:**
-- Modify: `app/src/main/kotlin/com/splitynab/ui/AppViewModel.kt`
-- Modify: `app/src/main/kotlin/com/splitynab/core/ServiceLocator.kt`
-- Create: `app/src/test/kotlin/com/splitynab/ui/AppViewModelTest.kt`
+- Modify: `app/src/main/kotlin/com/splitbridge/ui/AppViewModel.kt`
+- Modify: `app/src/main/kotlin/com/splitbridge/core/ServiceLocator.kt`
+- Create: `app/src/test/kotlin/com/splitbridge/ui/AppViewModelTest.kt`
 
 - [ ] Step 1: Write failing ViewModel tests using fake ports/use-cases.
 - [ ] Step 2: Refactor ViewModel to depend on use-cases instead of direct repositories.
@@ -67,10 +67,10 @@
 ### Task 5: Submit Plan + Audit State Machine
 
 **Files:**
-- Create: `app/src/main/kotlin/com/splitynab/domain/model/SubmitPlanModels.kt`
-- Create: `app/src/main/kotlin/com/splitynab/domain/usecase/CreateSubmitPlanUseCase.kt`
-- Create: `app/src/test/kotlin/com/splitynab/domain/usecase/CreateSubmitPlanUseCaseTest.kt`
-- Modify: `app/src/main/kotlin/com/splitynab/data/ProcessedLinkEntity.kt` (or replacement model path if superseded)
+- Create: `app/src/main/kotlin/com/splitbridge/domain/model/SubmitPlanModels.kt`
+- Create: `app/src/main/kotlin/com/splitbridge/domain/usecase/CreateSubmitPlanUseCase.kt`
+- Create: `app/src/test/kotlin/com/splitbridge/domain/usecase/CreateSubmitPlanUseCaseTest.kt`
+- Modify: `app/src/main/kotlin/com/splitbridge/data/ProcessedLinkEntity.kt` (or replacement model path if superseded)
 
 - [ ] Step 1: Write failing tests for idempotency key stability and partial-failure transitions.
 - [ ] Step 2: Implement submit-plan creation and transition logic.

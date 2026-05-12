@@ -1,4 +1,4 @@
-# SplitYNAB (Android)
+# SplitBridge (Android)
 
 An Android app to automate the workflow of:
 
@@ -59,7 +59,7 @@ Why this wrapper exists:
   - Adapters are intentionally thin: mapping only, no embedded retry policy.
   - Upstream failures are propagated to use-cases, where retry/backoff policy can be applied consistently.
 - **DI**
-  - Hilt composes the graph (`SplitYnabApplication`, `di/AppGraphModule`).
+  - Hilt composes the graph (`SplitBridgeApplication`, `di/AppGraphModule`).
   - UI/ViewModel consume injected use-cases; UI does not call repositories directly.
 
 ## Setup (local)

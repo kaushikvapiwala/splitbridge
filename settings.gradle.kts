@@ -14,5 +14,5 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "SplitYNAB"
+rootProject.name = "SplitBridge"
 include(":app")
