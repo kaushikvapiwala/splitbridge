@@ -1,0 +1,75 @@
+#!/bin/sh
+set -eu
+
+ROOT_DIR=$(cd "$(dirname "$0")" && pwd -P)
+REPO_ROOT="$ROOT_DIR"
+export REPO_ROOT
+
+# shellcheck disable=SC1091
+. "$ROOT_DIR/scripts/gradle-env.sh"
+
+usage() {
+  cat <<'EOF'
+SplitBridge build runner
+
+Usage:
+  ./splitbridge build            Build debug APK
+  ./splitbridge test             Run unit tests
+  ./splitbridge lint             Run lint on debug variant
+  ./splitbridge check            Run checks
+  ./splitbridge clean            Clean project outputs
+  ./splitbridge doctor           Show build environment
+  ./splitbridge gradle <args...> Pass args directly to gradlew
+EOF
+}
+
+run_gradle() {
+  "$ROOT_DIR/gradlew" --no-daemon -Dorg.gradle.jvmargs= "$@"
+}
+
+cmd="${1:-}"
+
+case "$cmd" in
+  build)
+    run_gradle :app:assembleDebug
+    ;;
+  test)
+    run_gradle :app:testDebugUnitTest
+    ;;
+  lint)
+    run_gradle :app:lintDebug
+    ;;
+  check)
+    run_gradle :app:check
+    ;;
+  clean)
+    run_gradle clean
+    ;;
+  doctor)
+    echo "Repo root: $ROOT_DIR"
+    echo "JAVA_HOME=${JAVA_HOME:-<unset>}"
+    echo "GRADLE_USER_HOME=$GRADLE_USER_HOME"
+    if command -v java >/dev/null 2>&1; then
+      java -version 2>&1 | sed -n '1,2p'
+    else
+      echo "java not found on PATH"
+    fi
+    ;;
+  gradle)
+    shift
+    if [ "$#" -eq 0 ]; then
+      echo "No gradle args supplied."
+      usage
+      exit 1
+    fi
+    run_gradle "$@"
+    ;;
+  ""|-h|--help|help)
+    usage
+    ;;
+  *)
+    echo "Unknown command: $cmd"
+    usage
+    exit 1
+    ;;
+esac

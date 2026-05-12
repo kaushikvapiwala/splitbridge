@@ -24,6 +24,30 @@ An Android app to automate the workflow of:
 - Android Studio (recommended)
 - Android device (API 26+) for on-device AI; emulator may not support AICore / Gemini Nano.
 
+## Standard Build Commands
+
+Use the repo command wrapper for all builds and tests:
+
+```bash
+./splitbridge <command>
+```
+
+Available commands:
+
+- `./splitbridge build` -> builds debug APK (`:app:assembleDebug`)
+- `./splitbridge test` -> runs unit tests (`:app:testDebugUnitTest`)
+- `./splitbridge lint` -> runs lint (`:app:lintDebug`)
+- `./splitbridge check` -> runs checks (`:app:check`)
+- `./splitbridge clean` -> cleans outputs (`clean`)
+- `./splitbridge doctor` -> prints Java + Gradle environment
+- `./splitbridge gradle <args...>` -> passes args directly to `./gradlew`
+
+Why this wrapper exists:
+
+- Uses a consistent JDK (`JAVA_HOME`) when available.
+- Uses repo-local Gradle cache (`.gradle-user-home`) to avoid sandbox/home-directory lock issues in agent environments.
+- Keeps build commands predictable across local shell, Android Studio terminal, and Codex.
+
 ## Setup (local)
 
 1. Open this folder in Android Studio.
@@ -44,4 +68,3 @@ On-device fine-tuning isn’t assumed. Instead, the app stores your past approva
 - Add a background sync (WorkManager) with notifications for questions.
 - Add “confidence” + “ask user if uncertain” thresholds.
 - Add a proper “rule engine” override (merchant → fixed split).
-
