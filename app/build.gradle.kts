@@ -58,6 +58,7 @@ dependencies {
   debugImplementation("androidx.compose.ui:ui-tooling")
   implementation("androidx.compose.material3:material3:1.4.0")
   implementation("androidx.compose.material:material-icons-extended")
+  implementation("androidx.compose.material3:material3-adaptive-navigation-suite:1.4.0")
 
   implementation("androidx.navigation:navigation-compose:2.8.3")
   implementation("androidx.hilt:hilt-navigation-compose:1.2.0")

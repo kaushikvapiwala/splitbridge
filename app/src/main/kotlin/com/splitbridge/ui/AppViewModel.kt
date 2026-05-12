@@ -33,19 +33,28 @@ class AppViewModel
   private val _audit = MutableStateFlow<List<ProcessedLinkEntity>>(emptyList())
   val audit: StateFlow<List<ProcessedLinkEntity>> = _audit.asStateFlow()
 
+  private val _isRefreshing = MutableStateFlow(false)
+  val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
   init {
     bindAuditStream()
+    refresh()
   }
 
   fun refresh() {
     viewModelScope.launch {
-      val budgetId = deps.currentBudgetIdProvider().orEmpty()
-      if (budgetId.isNotBlank()) {
-        _categories.value = deps.ynabPort.listCategories(budgetId)
-      } else {
-        _categories.value = emptyList()
+      _isRefreshing.value = true
+      try {
+        val budgetId = deps.currentBudgetIdProvider().orEmpty()
+        if (budgetId.isNotBlank()) {
+          _categories.value = deps.ynabPort.listCategories(budgetId)
+        } else {
+          _categories.value = emptyList()
+        }
+        _transactions.value = deps.ynabPort.listRecentCreditCardTransactions(sinceDate = null)
+      } finally {
+        _isRefreshing.value = false
       }
-      _transactions.value = deps.ynabPort.listRecentCreditCardTransactions(sinceDate = null)
     }
   }
 
