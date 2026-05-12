@@ -1,6 +1,5 @@
 package com.splitynab.ui
 
-import android.app.Application
 import com.google.common.truth.Truth.assertThat
 import com.splitynab.data.ProcessedLinkEntity
 import com.splitynab.data.TrainingExampleEntity
@@ -14,7 +13,6 @@ import com.splitynab.domain.port.YnabPort
 import com.splitynab.domain.usecase.BuildReviewProposalRequest
 import com.splitynab.domain.usecase.BuildReviewProposalResult
 import com.splitynab.domain.usecase.ProposalSource
-import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -38,7 +36,6 @@ class AppViewModelTest {
 
   @After
   fun tearDown() {
-    AppViewModel.dependencyFactory = null
     Dispatchers.resetMain()
   }
 
@@ -65,18 +62,17 @@ class AppViewModelTest {
           )
       }
 
-    AppViewModel.dependencyFactory = {
-      AppViewModel.Dependencies(
-        ynabPort = ynabPort,
-        buildReviewProposal = { error("not used") },
-        currentBudgetIdProvider = { "budget-1" },
-        auditStream = flowOf(emptyList<ProcessedLinkEntity>()),
-        trainingExampleSaver = {},
-        clock = { 1000L },
+    val vm =
+      AppViewModel(
+        AppViewModel.Dependencies(
+          ynabPort = ynabPort,
+          buildReviewProposal = { error("not used") },
+          currentBudgetIdProvider = { "budget-1" },
+          auditStream = flowOf(emptyList<ProcessedLinkEntity>()),
+          trainingExampleSaver = {},
+          clock = { 1000L },
+        )
       )
-    }
-
-    val vm = AppViewModel(mockk<Application>(relaxed = true))
     vm.refresh()
     advanceUntilIdle()
 
@@ -105,29 +101,28 @@ class AppViewModelTest {
           )
       }
 
-    AppViewModel.dependencyFactory = {
-      AppViewModel.Dependencies(
-        ynabPort = ynabPort,
-        buildReviewProposal = { request: BuildReviewProposalRequest ->
-          BuildReviewProposalResult(
-            proposal =
-              SplitProposal(
-                confidence = 0.9,
-                splits = listOf(ProposedSplit("cat-1", 1200)),
-                question = null,
-              ),
-            decision = ReviewDecision(action = ReviewAction.READY_FOR_APPROVAL, reasons = emptySet()),
-            source = ProposalSource.MODEL,
-          )
-        },
-        currentBudgetIdProvider = { "budget-1" },
-        auditStream = flowOf(emptyList<ProcessedLinkEntity>()),
-        trainingExampleSaver = {},
-        clock = { 1000L },
+    val vm =
+      AppViewModel(
+        AppViewModel.Dependencies(
+          ynabPort = ynabPort,
+          buildReviewProposal = { _: BuildReviewProposalRequest ->
+            BuildReviewProposalResult(
+              proposal =
+                SplitProposal(
+                  confidence = 0.9,
+                  splits = listOf(ProposedSplit("cat-1", 1200)),
+                  question = null,
+                ),
+              decision = ReviewDecision(action = ReviewAction.READY_FOR_APPROVAL, reasons = emptySet()),
+              source = ProposalSource.MODEL,
+            )
+          },
+          currentBudgetIdProvider = { "budget-1" },
+          auditStream = flowOf(emptyList<ProcessedLinkEntity>()),
+          trainingExampleSaver = {},
+          clock = { 1000L },
+        )
       )
-    }
-
-    val vm = AppViewModel(mockk<Application>(relaxed = true))
     vm.refresh()
     advanceUntilIdle()
 
@@ -157,18 +152,17 @@ class AppViewModelTest {
           )
       }
 
-    AppViewModel.dependencyFactory = {
-      AppViewModel.Dependencies(
-        ynabPort = ynabPort,
-        buildReviewProposal = { error("not used") },
-        currentBudgetIdProvider = { "budget-1" },
-        auditStream = flowOf(emptyList<ProcessedLinkEntity>()),
-        trainingExampleSaver = { saved += it },
-        clock = { 7777L },
+    val vm =
+      AppViewModel(
+        AppViewModel.Dependencies(
+          ynabPort = ynabPort,
+          buildReviewProposal = { error("not used") },
+          currentBudgetIdProvider = { "budget-1" },
+          auditStream = flowOf(emptyList<ProcessedLinkEntity>()),
+          trainingExampleSaver = { saved += it },
+          clock = { 7777L },
+        )
       )
-    }
-
-    val vm = AppViewModel(mockk<Application>(relaxed = true))
     vm.refresh()
     advanceUntilIdle()
 

@@ -15,11 +15,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 
 @Composable
-fun AuditScreen(navController: NavController, vm: AppViewModel = viewModel()) {
+fun AuditScreen(navController: NavController, vm: AppViewModel = hiltViewModel()) {
   val audit by vm.audit.collectAsState()
 
   Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -39,4 +39,3 @@ fun AuditScreen(navController: NavController, vm: AppViewModel = viewModel()) {
     }
   }
 }
-

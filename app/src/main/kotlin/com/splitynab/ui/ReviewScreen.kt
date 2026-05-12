@@ -17,11 +17,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 
 @Composable
-fun ReviewScreen(navController: NavController, transactionId: String, vm: AppViewModel = viewModel()) {
+fun ReviewScreen(navController: NavController, transactionId: String, vm: AppViewModel = hiltViewModel()) {
   val txs by vm.transactions.collectAsState()
   val tx = txs.firstOrNull { it.id == transactionId }
 

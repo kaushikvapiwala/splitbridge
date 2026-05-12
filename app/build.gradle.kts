@@ -3,6 +3,7 @@ plugins {
   id("org.jetbrains.kotlin.plugin.compose") version "2.2.10"
   id("com.google.devtools.ksp")
   id("org.jetbrains.kotlin.plugin.serialization") version "2.2.10"
+  id("com.google.dagger.hilt.android")
 }
 
 android {
@@ -58,6 +59,7 @@ dependencies {
   implementation("androidx.compose.material3:material3:1.3.1")
 
   implementation("androidx.navigation:navigation-compose:2.8.3")
+  implementation("androidx.hilt:hilt-navigation-compose:1.2.0")
 
   implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
   implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
@@ -72,6 +74,9 @@ dependencies {
   implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
   implementation("com.squareup.retrofit2:retrofit:2.11.0")
   implementation("com.jakewharton.retrofit:retrofit2-kotlinx-serialization-converter:1.0.0")
+
+  implementation("com.google.dagger:hilt-android:2.59.2")
+  ksp("com.google.dagger:hilt-compiler:2.59.2")
 
   // On-device prompting (Gemini Nano / Gemma 4 via AICore) – device dependent.
   implementation("com.google.mlkit:genai-prompt:1.0.0-alpha1")

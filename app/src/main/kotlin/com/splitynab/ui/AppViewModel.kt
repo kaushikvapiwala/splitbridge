@@ -1,25 +1,27 @@
 package com.splitynab.ui
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.splitynab.core.ServiceLocator
-import com.splitynab.data.TrainingExampleEntity
 import com.splitynab.data.ProcessedLinkEntity
+import com.splitynab.data.TrainingExampleEntity
 import com.splitynab.domain.port.CategoryRef
 import com.splitynab.domain.port.ImportedTransactionRef
 import com.splitynab.domain.usecase.BuildReviewProposalRequest
 import com.splitynab.domain.usecase.BuildReviewProposalResult
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 
-class AppViewModel(app: Application) : AndroidViewModel(app) {
-  private val deps: Dependencies = dependencyFactory?.invoke(app) ?: defaultDependencies(app)
-
+@HiltViewModel
+class AppViewModel
+  @Inject
+  constructor(
+    private val deps: Dependencies,
+  ) : ViewModel() {
   private var depsInitialized = false
 
   private val _transactions = MutableStateFlow<List<ImportedTransactionRef>>(emptyList())
@@ -102,18 +104,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     viewModelScope.launch { deps.auditStream.collectLatest { _audit.value = it } }
   }
 
-  private fun defaultDependencies(app: Application): Dependencies {
-    ServiceLocator.init(app)
-    return Dependencies(
-      ynabPort = ServiceLocator.ynabPort,
-      buildReviewProposal = { request -> ServiceLocator.buildReviewProposalUseCase(request) },
-      currentBudgetIdProvider = { ServiceLocator.settingsStore.ynabBudgetId.firstOrNull() },
-      auditStream = ServiceLocator.db.processedLinkDao().latest(),
-      trainingExampleSaver = { example -> ServiceLocator.db.trainingExampleDao().insert(example) },
-      clock = { System.currentTimeMillis() },
-    )
-  }
-
   data class Dependencies(
     val ynabPort: com.splitynab.domain.port.YnabPort,
     val buildReviewProposal: suspend (BuildReviewProposalRequest) -> BuildReviewProposalResult,
@@ -129,8 +119,4 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val rawSplits: String,
     val result: BuildReviewProposalResult,
   )
-
-  companion object {
-    @Volatile var dependencyFactory: ((Application) -> Dependencies)? = null
-  }
 }
