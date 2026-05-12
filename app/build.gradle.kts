@@ -1,9 +1,8 @@
 plugins {
   id("com.android.application")
-  id("org.jetbrains.kotlin.android")
-  id("org.jetbrains.kotlin.plugin.compose") version "2.0.21"
+  id("org.jetbrains.kotlin.plugin.compose") version "2.2.10"
   id("com.google.devtools.ksp")
-  id("org.jetbrains.kotlin.plugin.serialization") version "2.0.21"
+  id("org.jetbrains.kotlin.plugin.serialization") version "2.2.10"
 }
 
 android {
@@ -32,14 +31,6 @@ android {
   compileOptions {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
-  }
-
-  kotlinOptions {
-    jvmTarget = "17"
-  }
-
-  composeOptions {
-    kotlinCompilerExtensionVersion = "1.5.15"
   }
 
   packaging {
@@ -73,9 +64,9 @@ dependencies {
 
   implementation("androidx.datastore:datastore-preferences:1.1.1")
 
-  implementation("androidx.room:room-runtime:2.6.1")
-  implementation("androidx.room:room-ktx:2.6.1")
-  ksp("androidx.room:room-compiler:2.6.1")
+  implementation("androidx.room:room-runtime:2.8.4")
+  implementation("androidx.room:room-ktx:2.8.4")
+  ksp("androidx.room:room-compiler:2.8.4")
 
   implementation("com.squareup.okhttp3:okhttp:4.12.0")
   implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
