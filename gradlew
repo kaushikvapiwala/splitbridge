@@ -1,13 +1,13 @@
-#!/usr/bin/env sh
+#!/bin/sh
 set -e
 
-DIR="$(cd "$(dirname "$0")" && pwd)"
+APP_HOME=$(cd "$(dirname "$0")" && pwd -P)
+CLASSPATH="$APP_HOME/gradle/wrapper/gradle-wrapper.jar"
 
-if [ -z "$JAVA_HOME" ]; then
-  JAVA_BIN="java"
-else
+if [ -n "$JAVA_HOME" ]; then
   JAVA_BIN="$JAVA_HOME/bin/java"
+else
+  JAVA_BIN="java"
 fi
 
-exec "$JAVA_BIN" -jar "$DIR/gradle/wrapper/gradle-wrapper.jar" "$@"
-
+exec "$JAVA_BIN" -classpath "$CLASSPATH" org.gradle.wrapper.GradleWrapperMain "$@"

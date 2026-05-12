@@ -1,6 +1,7 @@
 plugins {
   id("com.android.application")
   id("org.jetbrains.kotlin.android")
+  id("org.jetbrains.kotlin.plugin.compose") version "2.0.21"
   id("com.google.devtools.ksp")
   id("org.jetbrains.kotlin.plugin.serialization") version "2.0.21"
 }
@@ -28,12 +29,25 @@ android {
     compose = true
   }
 
+  compileOptions {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+  }
+
+  kotlinOptions {
+    jvmTarget = "17"
+  }
+
   composeOptions {
     kotlinCompilerExtensionVersion = "1.5.15"
   }
 
   packaging {
     resources.excludes += setOf("META-INF/AL2.0", "META-INF/LGPL2.1")
+  }
+
+  testOptions {
+    unitTests.isIncludeAndroidResources = true
   }
 }
 
@@ -70,5 +84,9 @@ dependencies {
 
   // On-device prompting (Gemini Nano / Gemma 4 via AICore) – device dependent.
   implementation("com.google.mlkit:genai-prompt:1.0.0-alpha1")
-}
 
+  testImplementation("junit:junit:4.13.2")
+  testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
+  testImplementation("com.google.truth:truth:1.4.4")
+  testImplementation("io.mockk:mockk:1.13.13")
+}

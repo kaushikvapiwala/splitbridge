@@ -14,12 +14,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.splitynab.core.ServiceLocator
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsScreen(navController: NavController) {
@@ -33,6 +35,7 @@ fun SettingsScreen(navController: NavController) {
   var splitwiseApiKey by remember { mutableStateOf("") }
   var splitwiseGroupId by remember { mutableStateOf("") }
   var spouseUserId by remember { mutableStateOf("") }
+  val scope = rememberCoroutineScope()
 
   LaunchedEffect(Unit) {
     ynabToken = services.settingsStore.ynabToken.first() ?: ""
@@ -77,7 +80,7 @@ fun SettingsScreen(navController: NavController) {
 
     Button(
       onClick = {
-        kotlinx.coroutines.GlobalScope.launch {
+        scope.launch {
           services.settingsStore.setYnabToken(ynabToken.trim())
           services.settingsStore.setYnabBudgetId(budgetId.trim())
           services.settingsStore.setYnabCreditCardAccountId(ccAccountId.trim())
@@ -96,4 +99,3 @@ fun SettingsScreen(navController: NavController) {
     )
   }
 }
-

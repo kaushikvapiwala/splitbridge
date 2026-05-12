@@ -8,7 +8,6 @@ import com.splitynab.domain.SplitSuggestion
 import com.splitynab.domain.SuggestedSplit
 import com.splitynab.domain.TransactionContext
 import kotlinx.serialization.json.decodeFromJsonElement
-import kotlinx.serialization.json.parseToJsonElement
 
 class HeuristicCategorizer(private val trainingDao: TrainingExampleDao) : Categorizer {
   override suspend fun suggest(context: TransactionContext, categories: List<YnabCategory>): SplitSuggestion {
@@ -43,4 +42,3 @@ class HeuristicCategorizer(private val trainingDao: TrainingExampleDao) : Catego
     }
   }
 }
-
