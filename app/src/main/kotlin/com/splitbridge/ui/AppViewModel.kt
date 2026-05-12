@@ -48,10 +48,14 @@ class AppViewModel
         val budgetId = deps.currentBudgetIdProvider().orEmpty()
         if (budgetId.isNotBlank()) {
           _categories.value = deps.ynabPort.listCategories(budgetId)
+          _transactions.value = deps.ynabPort.listRecentCreditCardTransactions(sinceDate = null)
         } else {
           _categories.value = emptyList()
+          _transactions.value = emptyList()
         }
-        _transactions.value = deps.ynabPort.listRecentCreditCardTransactions(sinceDate = null)
+      } catch (e: Exception) {
+        // Log error and potentially show a Snackbar/Toast in UI
+        e.printStackTrace()
       } finally {
         _isRefreshing.value = false
       }
