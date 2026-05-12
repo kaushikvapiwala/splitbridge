@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Inbox
 import androidx.compose.material.icons.filled.Layers
@@ -66,13 +68,39 @@ fun SplitBridgeApp() {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
+    
+    val currentRoute = currentDestination?.route ?: Screen.Inbox.route
+    val isPrimaryDest = navItems.any { it.route == currentRoute }
+    
+    val title = when {
+        currentRoute == Screen.Inbox.route -> "Inbox"
+        currentRoute == Screen.Batches.route -> "Batches"
+        currentRoute == Screen.Submit.route -> "Submit"
+        currentRoute == Screen.Audit.route -> "Audit"
+        currentRoute == Screen.Chat.route -> "Chat"
+        currentRoute.startsWith("review") -> "Review Transaction"
+        currentRoute == "settings" -> "Settings"
+        else -> stringResource(R.string.app_name)
+    }
 
     MaterialTheme {
         Surface {
             Scaffold(
                 topBar = {
                     TopAppBar(
-                        title = { Text(stringResource(R.string.app_name)) },
+                        title = { 
+                            Text(
+                                text = title,
+                                fontWeight = FontWeight.SemiBold
+                            ) 
+                        },
+                        navigationIcon = {
+                            if (!isPrimaryDest) {
+                                IconButton(onClick = { navController.popBackStack() }) {
+                                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                                }
+                            }
+                        },
                         actions = {
                             var showMenu by remember { mutableStateOf(false) }
                             
@@ -91,13 +119,7 @@ fun SplitBridgeApp() {
                                         navController.navigate("settings")
                                     }
                                 )
-                                DropdownMenuItem(
-                                    text = { Text("Audit Log") },
-                                    onClick = {
-                                        showMenu = false
-                                        navController.navigate(Screen.Audit.route)
-                                    }
-                                )
+                                // Removed Audit Log from here as it's a primary tab
                             }
                         }
                     )

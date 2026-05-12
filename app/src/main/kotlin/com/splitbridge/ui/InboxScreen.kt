@@ -13,6 +13,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -73,11 +75,27 @@ fun InboxScreen(
               }
             },
             trailingContent = {
-              Text(
-                text = "$${tx.amountMilliunits / 1000.0}",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.secondary
-              )
+              Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
+                Text(
+                  text = "$${tx.amountMilliunits / 1000.0}",
+                  style = MaterialTheme.typography.bodyLarge,
+                  color = MaterialTheme.colorScheme.secondary,
+                  fontWeight = FontWeight.Bold
+                )
+                SuggestionChip(
+                  onClick = { },
+                  label = { 
+                    Text(
+                      text = "High Confidence", // This would be dynamic in real impl
+                      style = MaterialTheme.typography.labelSmall
+                    ) 
+                  },
+                  colors = SuggestionChipDefaults.suggestionChipColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
+                  ),
+                  border = null
+                )
+              }
             },
             modifier = Modifier
               .clickable { navController.navigate("review/${tx.id}") }

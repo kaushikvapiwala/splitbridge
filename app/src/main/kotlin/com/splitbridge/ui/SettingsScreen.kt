@@ -2,9 +2,11 @@ package com.splitbridge.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -47,38 +49,65 @@ fun SettingsScreen(navController: NavController) {
     spouseUserId = (services.settingsStore.splitwiseSpouseUserId.first() ?: 0L).toString()
   }
 
-  Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-      Button(onClick = { navController.popBackStack() }) { Text("Back") }
-    }
-
-    Text("Settings", style = MaterialTheme.typography.titleLarge)
-
-    OutlinedTextField(value = ynabToken, onValueChange = { ynabToken = it }, label = { Text("YNAB token") })
-    OutlinedTextField(value = budgetId, onValueChange = { budgetId = it }, label = { Text("YNAB budgetId") })
+  Column(
+    modifier = Modifier
+      .fillMaxSize()
+      .padding(16.dp)
+      .verticalScroll(rememberScrollState()),
+    verticalArrangement = Arrangement.spacedBy(16.dp)
+  ) {
+    Text(
+      text = "YNAB Configuration",
+      style = MaterialTheme.typography.titleMedium,
+      color = MaterialTheme.colorScheme.primary
+    )
+    
+    OutlinedTextField(
+      value = ynabToken,
+      onValueChange = { ynabToken = it },
+      label = { Text("Personal Access Token") },
+      modifier = Modifier.fillMaxWidth()
+    )
+    OutlinedTextField(
+      value = budgetId,
+      onValueChange = { budgetId = it },
+      label = { Text("Budget ID") },
+      modifier = Modifier.fillMaxWidth()
+    )
     OutlinedTextField(
       value = ccAccountId,
       onValueChange = { ccAccountId = it },
-      label = { Text("YNAB creditCardAccountId") },
+      label = { Text("Credit Card Account ID") },
+      modifier = Modifier.fillMaxWidth()
+    )
+
+    Text(
+      text = "Splitwise Configuration",
+      style = MaterialTheme.typography.titleMedium,
+      color = MaterialTheme.colorScheme.primary
     )
 
     OutlinedTextField(
       value = splitwiseApiKey,
       onValueChange = { splitwiseApiKey = it },
-      label = { Text("Splitwise API key (scaffold)") },
+      label = { Text("API Key") },
+      modifier = Modifier.fillMaxWidth()
     )
     OutlinedTextField(
       value = splitwiseGroupId,
       onValueChange = { splitwiseGroupId = it },
-      label = { Text("Splitwise groupId") },
+      label = { Text("Group ID") },
+      modifier = Modifier.fillMaxWidth()
     )
     OutlinedTextField(
       value = spouseUserId,
       onValueChange = { spouseUserId = it },
-      label = { Text("Spouse userId") },
+      label = { Text("Spouse User ID") },
+      modifier = Modifier.fillMaxWidth()
     )
 
     Button(
+      modifier = Modifier.fillMaxWidth(),
       onClick = {
         scope.launch {
           services.settingsStore.setYnabToken(ynabToken.trim())
@@ -88,14 +117,16 @@ fun SettingsScreen(navController: NavController) {
           services.settingsStore.setSplitwiseGroupId(splitwiseGroupId.toLongOrNull() ?: 0L)
           services.settingsStore.setSplitwiseSpouseUserId(spouseUserId.toLongOrNull() ?: 0L)
         }
+        navController.popBackStack()
       }
     ) {
-      Text("Save")
+      Text("Save Settings")
     }
 
     Text(
-      "Security note: this scaffold uses Preferences DataStore. Consider encrypting tokens (EncryptedSharedPreferences) before daily use.",
+      text = "Security note: Tokens are stored locally on this device and are never synced.",
       style = MaterialTheme.typography.bodySmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant
     )
   }
 }

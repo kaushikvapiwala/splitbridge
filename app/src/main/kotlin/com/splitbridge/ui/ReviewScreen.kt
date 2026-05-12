@@ -2,11 +2,14 @@ package com.splitbridge.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -16,61 +19,137 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.splitbridge.domain.port.ImportedTransactionRef
 
 @Composable
-fun ReviewScreen(navController: NavController, transactionId: String, vm: AppViewModel = hiltViewModel()) {
+fun ReviewScreen(
+  navController: NavController, 
+  transactionId: String, 
+  vm: AppViewModel = hiltViewModel()
+) {
   val txs by vm.transactions.collectAsState()
   val tx = txs.firstOrNull { it.id == transactionId }
 
-  var suggestionText by remember { mutableStateOf("Loading...") }
-  var questionText by remember { mutableStateOf<String?>(null) }
-  var rawSplits by remember { mutableStateOf<String?>(null) }
+  var suggestion by remember { mutableStateOf<AppViewModel.ReviewSuggestionUi?>(null) }
+  var isLoading by remember { mutableStateOf(true) }
 
   LaunchedEffect(transactionId, tx) {
     if (tx == null) return@LaunchedEffect
-    val suggestion = vm.buildReviewSuggestion(transactionId) ?: return@LaunchedEffect
-    questionText = suggestion.question
-    rawSplits = suggestion.rawSplits
-    suggestionText = suggestion.text
+    isLoading = true
+    suggestion = vm.buildReviewSuggestion(transactionId)
+    isLoading = false
   }
 
-  Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-      Button(onClick = { navController.popBackStack() }) { Text("Back") }
-      Button(onClick = { navController.navigate("settings") }) { Text("Settings") }
+  ReviewContent(
+    tx = tx,
+    suggestionText = suggestion?.text,
+    suggestionQuestion = suggestion?.question,
+    isLoading = isLoading,
+    onApprove = {
+        if (suggestion != null) {
+            vm.approveTrainingExample(transactionId, suggestion!!.rawSplits)
+            navController.popBackStack()
+        }
     }
+  )
+}
 
-    Text("Review", style = MaterialTheme.typography.titleLarge)
-    Text("Transaction: $transactionId")
-
+@Composable
+fun ReviewContent(
+    tx: ImportedTransactionRef?,
+    suggestionText: String?,
+    suggestionQuestion: String?,
+    isLoading: Boolean,
+    onApprove: () -> Unit
+) {
+  Column(
+    modifier = Modifier
+      .fillMaxSize()
+      .padding(16.dp),
+    verticalArrangement = Arrangement.spacedBy(16.dp)
+  ) {
     if (tx != null) {
-      Text("Payee: ${tx.payee ?: "(unknown)"}")
-      Text("Date: ${tx.date}")
-      Text("Amount (milliunits): ${tx.amountMilliunits}")
-    }
-
-    if (!questionText.isNullOrBlank()) {
-      Text("Question: $questionText", style = MaterialTheme.typography.titleMedium)
-    }
-
-    Text(suggestionText)
-
-    Button(
-      enabled = tx != null && rawSplits != null,
-      onClick = {
-        val json = rawSplits ?: return@Button
-        vm.approveTrainingExample(transactionId, json)
-      },
-    ) {
-      Text("Approve (stores example)")
+      OutlinedCard(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.outlinedCardColors(
+          containerColor = MaterialTheme.colorScheme.surface
+        )
+      ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+          Text(
+            text = tx.payee ?: "(unknown)",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold
+          )
+          Text(
+            text = "Amount: $${tx.amountMilliunits / 1000.0}",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary
+          )
+          Text(
+            text = "Date: ${tx.date}",
+            style = MaterialTheme.typography.bodyMedium
+          )
+          if (!tx.memo.isNullOrBlank()) {
+            Text(
+              text = tx.memo,
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+          }
+        }
+      }
     }
 
     Text(
-      "This scaffold stores your approval as a training example. Next: update YNAB splits + create Splitwise expense.",
-      style = MaterialTheme.typography.bodySmall,
+      text = "Proposal",
+      style = MaterialTheme.typography.titleMedium,
+      color = MaterialTheme.colorScheme.secondary
+    )
+
+    Card(
+      modifier = Modifier.fillMaxWidth(),
+      colors = CardDefaults.cardColors(
+        containerColor = MaterialTheme.colorScheme.secondaryContainer
+      )
+    ) {
+      Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (isLoading) {
+          Text("Generating proposal...")
+        } else if (suggestionText != null) {
+          if (!suggestionQuestion.isNullOrBlank()) {
+            Text(
+              text = suggestionQuestion,
+              style = MaterialTheme.typography.bodyLarge,
+              fontWeight = FontWeight.SemiBold
+            )
+          }
+          Text(
+            text = suggestionText,
+            style = MaterialTheme.typography.bodyMedium
+          )
+        } else {
+          Text("No suggestion available.")
+        }
+      }
+    }
+
+    Button(
+      modifier = Modifier.fillMaxWidth(),
+      enabled = tx != null && !isLoading && suggestionText != null,
+      onClick = onApprove
+    ) {
+      Text("Approve Proposal")
+    }
+
+    Text(
+        text = "Approving this proposal will store it as a training example for the local AI and mark the transaction as ready for the daily rollup.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
     )
   }
 }
