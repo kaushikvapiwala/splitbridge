@@ -39,6 +39,8 @@ interface CategorizerPort {
 
 interface RuleStorePort {
   suspend fun upsertRule(ruleText: String)
+
+  suspend fun findPayeeRule(payee: String): SplitProposal?
 }
 
 interface AuditPort {
