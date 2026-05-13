@@ -9,7 +9,7 @@ An Android app to automate the workflow of:
 ## What’s implemented (starter scaffold)
 
 - Android app (Kotlin + Jetpack Compose) with screens:
-  - **Settings** (tokens + IDs)
+  - **Settings** (OAuth connect buttons + IDs)
   - **Inbox** (candidate YNAB transactions)
   - **Review** (AI suggested splits + approve)
   - **Audit** (log of actions)
@@ -68,8 +68,8 @@ Why this wrapper exists:
 2. Sync Gradle.
 3. Run the app on a device.
 4. In **Settings**:
-   - Add a **YNAB personal access token** (Account Settings → Developer Settings). See YNAB API docs. 
-   - Add a **Splitwise API key** (simplest) or OAuth token (not wired in this scaffold).
+   - Add your YNAB OAuth client ID, then tap **Connect YNAB**.
+   - Add your Splitwise OAuth client ID, then tap **Connect Splitwise**.
    - Fill in your `budgetId`, `creditCardAccountId`, `splitwiseGroupId`, and `spouseUserId`.
 
 ## Notes on “learning”
@@ -78,7 +78,7 @@ On-device fine-tuning isn’t assumed. Instead, the app stores your past approva
 
 ## Next steps (if you want)
 
-- Implement Splitwise OAuth (instead of API key).
+- Add token refresh and Android Keystore-backed encryption for stored OAuth tokens.
 - Add a background sync (WorkManager) with notifications for questions.
 - Add “confidence” + “ask user if uncertain” thresholds.
 - Add a proper “rule engine” override (merchant → fixed split).

@@ -5,6 +5,8 @@ import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFact
 import com.splitbridge.adapters.ml.CategorizerPortAdapter
 import com.splitbridge.adapters.splitwise.SplitwisePortAdapter
 import com.splitbridge.adapters.ynab.YnabPortAdapter
+import com.splitbridge.auth.OAuthManager
+import com.splitbridge.auth.OAuthTokenApi
 import com.splitbridge.core.AppJson
 import com.splitbridge.data.AppDatabase
 import com.splitbridge.data.ProcessedLinkDao
@@ -98,6 +100,19 @@ object AppGraphModule {
       .addConverterFactory(AppJson.asConverterFactory("application/json".toMediaType()))
       .build()
 
+  @OptIn(ExperimentalSerializationApi::class)
+  @Provides
+  @Singleton
+  @Named("oauth-retrofit")
+  fun provideOAuthRetrofit(
+    okHttpClient: OkHttpClient,
+  ): Retrofit =
+    Retrofit.Builder()
+      .baseUrl("https://api.ynab.com/")
+      .client(okHttpClient)
+      .addConverterFactory(AppJson.asConverterFactory("application/json".toMediaType()))
+      .build()
+
   @Provides
   @Singleton
   fun provideYnabApi(
@@ -109,6 +124,19 @@ object AppGraphModule {
   fun provideSplitwiseApi(
     @Named("splitwise-retrofit") retrofit: Retrofit,
   ): SplitwiseApi = retrofit.create(SplitwiseApi::class.java)
+
+  @Provides
+  @Singleton
+  fun provideOAuthTokenApi(
+    @Named("oauth-retrofit") retrofit: Retrofit,
+  ): OAuthTokenApi = retrofit.create(OAuthTokenApi::class.java)
+
+  @Provides
+  @Singleton
+  fun provideOAuthManager(
+    settingsStore: SettingsStore,
+    tokenApi: OAuthTokenApi,
+  ): OAuthManager = OAuthManager(settingsStore, tokenApi)
 
   @Provides
   @Singleton

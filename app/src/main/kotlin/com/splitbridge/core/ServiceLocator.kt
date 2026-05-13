@@ -5,6 +5,8 @@ import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFact
 import com.splitbridge.adapters.ml.CategorizerPortAdapter
 import com.splitbridge.adapters.splitwise.SplitwisePortAdapter
 import com.splitbridge.adapters.ynab.YnabPortAdapter
+import com.splitbridge.auth.OAuthManager
+import com.splitbridge.auth.OAuthTokenApi
 import com.splitbridge.data.AppDatabase
 import com.splitbridge.data.SettingsStore
 import com.splitbridge.data.splitwise.SplitwiseApi
@@ -49,6 +51,8 @@ object ServiceLocator {
     private set
   lateinit var buildReviewProposalUseCase: BuildReviewProposalUseCase
     private set
+  lateinit var oauthManager: OAuthManager
+    private set
 
   @OptIn(ExperimentalSerializationApi::class)
   fun init(context: Context) {
@@ -78,11 +82,20 @@ object ServiceLocator {
         .addConverterFactory(jsonConverter)
         .build()
 
+    val oauthRetrofit =
+      Retrofit.Builder()
+        .baseUrl("https://api.ynab.com/")
+        .client(okHttp)
+        .addConverterFactory(jsonConverter)
+        .build()
+
     val ynabApi = ynabRetrofit.create(YnabApi::class.java)
     val splitwiseApi = splitwiseRetrofit.create(SplitwiseApi::class.java)
+    val oauthTokenApi = oauthRetrofit.create(OAuthTokenApi::class.java)
 
     ynabRepository = YnabRepository(ynabApi, settingsStore)
     splitwiseRepository = SplitwiseRepository(splitwiseApi, settingsStore)
+    oauthManager = OAuthManager(settingsStore, oauthTokenApi)
 
     categorizer =
       CompositeCategorizer(

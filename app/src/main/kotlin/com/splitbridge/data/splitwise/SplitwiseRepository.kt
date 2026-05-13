@@ -5,9 +5,8 @@ import kotlinx.coroutines.flow.first
 
 class SplitwiseRepository(private val api: SplitwiseApi, private val settings: SettingsStore) {
   private suspend fun authHeader(): String {
-    val apiKey = settings.splitwiseApiKey.first().orEmpty()
-    // Splitwise v3.0 supports ApiKeyAuth in the OpenAPI docs; this is a scaffold.
-    return "Bearer $apiKey"
+    val token = settings.splitwiseAccessToken.first() ?: settings.splitwiseApiKey.first().orEmpty()
+    return "Bearer $token"
   }
 
   suspend fun currentUser(): SplitwiseUser? = api.currentUser(authHeader()).data?.user
@@ -45,4 +44,3 @@ class SplitwiseRepository(private val api: SplitwiseApi, private val settings: S
     return resp.expense ?: resp.expenses?.firstOrNull()
   }
 }
-
