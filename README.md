@@ -67,9 +67,14 @@ Why this wrapper exists:
 1. Open this folder in Android Studio.
 2. Sync Gradle.
 3. Run the app on a device.
-4. In **Settings**:
-   - Add your YNAB OAuth client ID, then tap **Connect YNAB**.
-   - Add your Splitwise OAuth client ID, then tap **Connect Splitwise**.
+4. Configure OAuth app credentials for your local build with Gradle properties or environment variables:
+   - `splitbridge.ynabOAuthClientId` or `SPLITBRIDGE_YNAB_OAUTH_CLIENT_ID`
+   - `splitbridge.ynabOAuthClientSecret` or `SPLITBRIDGE_YNAB_OAUTH_CLIENT_SECRET`
+   - `splitbridge.splitwiseOAuthClientId` or `SPLITBRIDGE_SPLITWISE_OAUTH_CLIENT_ID`
+   - `splitbridge.splitwiseOAuthClientSecret` or `SPLITBRIDGE_SPLITWISE_OAUTH_CLIENT_SECRET`
+5. In the app:
+   - Tap **Connect YNAB**.
+   - Tap **Connect Splitwise**.
    - Fill in your `budgetId`, `creditCardAccountId`, `splitwiseGroupId`, and `spouseUserId`.
 
 ## Notes on “learning”

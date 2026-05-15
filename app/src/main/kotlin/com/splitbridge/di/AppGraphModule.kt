@@ -2,10 +2,13 @@ package com.splitbridge.di
 
 import android.content.Context
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
+import com.splitbridge.BuildConfig
 import com.splitbridge.adapters.ml.CategorizerPortAdapter
 import com.splitbridge.adapters.splitwise.SplitwisePortAdapter
 import com.splitbridge.adapters.ynab.YnabPortAdapter
+import com.splitbridge.auth.OAuthAppConfig
 import com.splitbridge.auth.OAuthManager
+import com.splitbridge.auth.OAuthProviderConfigResolver
 import com.splitbridge.auth.OAuthTokenApi
 import com.splitbridge.core.AppJson
 import com.splitbridge.data.AppDatabase
@@ -24,6 +27,7 @@ import com.splitbridge.domain.port.RuleStorePort
 import com.splitbridge.domain.port.SplitwisePort
 import com.splitbridge.domain.port.YnabPort
 import com.splitbridge.domain.usecase.BuildReviewProposalUseCase
+import com.splitbridge.domain.usecase.RunCoreDiagnosticsUseCase
 import com.splitbridge.ml.CompositeCategorizer
 import com.splitbridge.ml.HeuristicCategorizer
 import com.splitbridge.ml.MlKitPromptCategorizer
@@ -133,10 +137,24 @@ object AppGraphModule {
 
   @Provides
   @Singleton
+  fun provideOAuthProviderConfigResolver(): OAuthProviderConfigResolver =
+    OAuthProviderConfigResolver(
+      appConfig =
+        OAuthAppConfig(
+          ynabClientId = BuildConfig.YNAB_OAUTH_CLIENT_ID,
+          ynabClientSecret = BuildConfig.YNAB_OAUTH_CLIENT_SECRET,
+          splitwiseClientId = BuildConfig.SPLITWISE_OAUTH_CLIENT_ID,
+          splitwiseClientSecret = BuildConfig.SPLITWISE_OAUTH_CLIENT_SECRET,
+        )
+    )
+
+  @Provides
+  @Singleton
   fun provideOAuthManager(
     settingsStore: SettingsStore,
     tokenApi: OAuthTokenApi,
-  ): OAuthManager = OAuthManager(settingsStore, tokenApi)
+    configResolver: OAuthProviderConfigResolver,
+  ): OAuthManager = OAuthManager(settingsStore, tokenApi, configResolver)
 
   @Provides
   @Singleton
@@ -159,7 +177,7 @@ object AppGraphModule {
     trainingExampleDao: TrainingExampleDao,
   ): Categorizer =
     CompositeCategorizer(
-      primary = MlKitPromptCategorizer(context, trainingExampleDao),
+      primary = MlKitPromptCategorizer(trainingDao = trainingExampleDao, context = context),
       fallback = HeuristicCategorizer(trainingExampleDao),
     )
 
@@ -203,9 +221,23 @@ object AppGraphModule {
     )
 
   @Provides
+  @Singleton
+  fun provideRunCoreDiagnosticsUseCase(
+    ynabPort: YnabPort,
+    splitwisePort: SplitwisePort,
+    categorizerPort: CategorizerPort,
+  ): RunCoreDiagnosticsUseCase =
+    RunCoreDiagnosticsUseCase(
+      ynabPort = ynabPort,
+      splitwisePort = splitwisePort,
+      categorizerPort = categorizerPort,
+    )
+
+  @Provides
   fun provideAppViewModelDependencies(
     ynabPort: YnabPort,
     buildReviewProposalUseCase: BuildReviewProposalUseCase,
+    runCoreDiagnosticsUseCase: RunCoreDiagnosticsUseCase,
     settingsStore: SettingsStore,
     processedLinkDao: ProcessedLinkDao,
     trainingExampleDao: TrainingExampleDao,
@@ -214,6 +246,7 @@ object AppGraphModule {
     AppViewModel.Dependencies(
       ynabPort = ynabPort,
       buildReviewProposal = { request -> buildReviewProposalUseCase(request) },
+      runCoreDiagnostics = { request -> runCoreDiagnosticsUseCase(request) },
       currentBudgetIdProvider = { settingsStore.ynabBudgetId.firstOrNull() },
       auditStream = processedLinkDao.latest(),
       trainingExampleSaver = { example -> trainingExampleDao.insert(example) },

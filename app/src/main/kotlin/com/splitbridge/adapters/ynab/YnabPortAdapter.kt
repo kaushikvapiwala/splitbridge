@@ -27,6 +27,8 @@ class YnabPortAdapter(
           payee = txn.payeeName,
           memo = txn.memo,
           amountMilliunits = txn.amount,
+          categoryId = txn.categoryId,
+          categoryName = txn.categoryName,
         )
       }
 }

@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
   id("com.android.application")
   id("org.jetbrains.kotlin.plugin.compose") version "2.2.10"
@@ -5,6 +7,45 @@ plugins {
   id("org.jetbrains.kotlin.plugin.serialization") version "2.2.10"
   id("com.google.dagger.hilt.android")
 }
+
+fun String.toBuildConfigString(): String =
+  "\"" + replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
+val localProperties = Properties().apply {
+  val localPropertiesFile = rootProject.file("local.properties")
+  if (localPropertiesFile.exists()) {
+    localPropertiesFile.inputStream().use { load(it) }
+  }
+}
+
+val ynabOAuthClientId =
+  (localProperties.getProperty("splitbridge.ynabOAuthClientId") ?: "")
+    .ifBlank {
+      providers.gradleProperty("splitbridge.ynabOAuthClientId")
+        .orElse(providers.environmentVariable("SPLITBRIDGE_YNAB_OAUTH_CLIENT_ID"))
+        .getOrElse("")
+    }
+val ynabOAuthClientSecret =
+  (localProperties.getProperty("splitbridge.ynabOAuthClientSecret") ?: "")
+    .ifBlank {
+      providers.gradleProperty("splitbridge.ynabOAuthClientSecret")
+        .orElse(providers.environmentVariable("SPLITBRIDGE_YNAB_OAUTH_CLIENT_SECRET"))
+        .getOrElse("")
+    }
+val splitwiseOAuthClientId =
+  (localProperties.getProperty("splitbridge.splitwiseOAuthClientId") ?: "")
+    .ifBlank {
+      providers.gradleProperty("splitbridge.splitwiseOAuthClientId")
+        .orElse(providers.environmentVariable("SPLITBRIDGE_SPLITWISE_OAUTH_CLIENT_ID"))
+        .getOrElse("")
+    }
+val splitwiseOAuthClientSecret =
+  (localProperties.getProperty("splitbridge.splitwiseOAuthClientSecret") ?: "")
+    .ifBlank {
+      providers.gradleProperty("splitbridge.splitwiseOAuthClientSecret")
+        .orElse(providers.environmentVariable("SPLITBRIDGE_SPLITWISE_OAUTH_CLIENT_SECRET"))
+        .getOrElse("")
+    }
 
 android {
   namespace = "com.splitbridge"
@@ -16,6 +57,10 @@ android {
     targetSdk = 35
     versionCode = 1
     versionName = "0.1.0"
+    buildConfigField("String", "YNAB_OAUTH_CLIENT_ID", ynabOAuthClientId.toBuildConfigString())
+    buildConfigField("String", "YNAB_OAUTH_CLIENT_SECRET", ynabOAuthClientSecret.toBuildConfigString())
+    buildConfigField("String", "SPLITWISE_OAUTH_CLIENT_ID", splitwiseOAuthClientId.toBuildConfigString())
+    buildConfigField("String", "SPLITWISE_OAUTH_CLIENT_SECRET", splitwiseOAuthClientSecret.toBuildConfigString())
   }
 
   buildTypes {
@@ -27,6 +72,7 @@ android {
 
   buildFeatures {
     compose = true
+    buildConfig = true
   }
 
   compileOptions {

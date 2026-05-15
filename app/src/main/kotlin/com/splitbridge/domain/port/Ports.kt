@@ -13,6 +13,8 @@ data class ImportedTransactionRef(
   val payee: String?,
   val memo: String?,
   val amountMilliunits: Long,
+  val categoryId: String? = null,
+  val categoryName: String? = null,
 )
 
 data class CategorizationInput(

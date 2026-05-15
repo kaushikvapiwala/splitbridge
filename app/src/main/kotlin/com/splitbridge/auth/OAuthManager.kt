@@ -6,12 +6,11 @@ import com.splitbridge.data.SettingsStore
 class OAuthManager(
   private val settingsStore: SettingsStore,
   private val tokenApi: OAuthTokenApi,
+  private val configResolver: OAuthProviderConfigResolver,
   private val clock: () -> Long = { System.currentTimeMillis() / 1000L },
 ) {
   suspend fun authorizationUri(provider: OAuthProvider): Uri {
-    val config = settingsStore.oauthConfig(provider)
-    require(config.clientId.isNotBlank()) { "${provider.id} OAuth client ID is required." }
-
+    val config = configResolver.resolve(provider = provider, legacy = settingsStore.legacyOAuthCredentials(provider))
     val pkce = Pkce.create()
     val state = Pkce.randomState()
     settingsStore.setPendingOAuth(provider, state, pkce.verifier)
@@ -33,7 +32,7 @@ class OAuthManager(
     val pending = settingsStore.pendingOAuth(provider)
     if (pending?.state != returnedState) return false
 
-    val config = settingsStore.oauthConfig(provider)
+    val config = configResolver.resolve(provider = provider, legacy = settingsStore.legacyOAuthCredentials(provider))
     val response =
       tokenApi.exchangeAuthorizationCode(
         url = config.tokenEndpoint,
@@ -56,20 +55,18 @@ data class PendingOAuth(
   val codeVerifier: String,
 )
 
-private suspend fun SettingsStore.oauthConfig(provider: OAuthProvider): OAuthProviderConfig =
+private suspend fun SettingsStore.legacyOAuthCredentials(provider: OAuthProvider): LegacyOAuthCredentials? =
   when (provider) {
     OAuthProvider.YNAB ->
-      OAuthProviderConfig.ynab(
+      LegacyOAuthCredentials(
         clientId = ynabOAuthClientId(),
         clientSecret = ynabOAuthClientSecret(),
-        redirectUri = "splitbridge://oauth/ynab",
       )
 
     OAuthProvider.SPLITWISE ->
-      OAuthProviderConfig.splitwise(
+      LegacyOAuthCredentials(
         clientId = splitwiseOAuthClientId(),
         clientSecret = splitwiseOAuthClientSecret(),
-        redirectUri = "splitbridge://oauth/splitwise",
       )
   }
 

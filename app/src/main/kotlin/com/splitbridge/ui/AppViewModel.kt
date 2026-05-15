@@ -8,6 +8,8 @@ import com.splitbridge.domain.port.CategoryRef
 import com.splitbridge.domain.port.ImportedTransactionRef
 import com.splitbridge.domain.usecase.BuildReviewProposalRequest
 import com.splitbridge.domain.usecase.BuildReviewProposalResult
+import com.splitbridge.domain.usecase.RunCoreDiagnosticsRequest
+import com.splitbridge.domain.usecase.RunCoreDiagnosticsResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,6 +37,12 @@ class AppViewModel
 
   private val _isRefreshing = MutableStateFlow(false)
   val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
+  private val _isRunningDiagnostics = MutableStateFlow(false)
+  val isRunningDiagnostics: StateFlow<Boolean> = _isRunningDiagnostics.asStateFlow()
+
+  private val _diagnostics = MutableStateFlow<RunCoreDiagnosticsResult?>(null)
+  val diagnostics: StateFlow<RunCoreDiagnosticsResult?> = _diagnostics.asStateFlow()
 
   init {
     bindAuditStream()
@@ -111,6 +119,29 @@ class AppViewModel
     }
   }
 
+  fun runCoreDiagnostics(sinceDate: String? = "2025-01-01") {
+    val runner = deps.runCoreDiagnostics ?: return
+    viewModelScope.launch {
+      _isRunningDiagnostics.value = true
+      try {
+        val budgetId = deps.currentBudgetIdProvider().orEmpty()
+        if (budgetId.isBlank()) {
+          _diagnostics.value = null
+        } else {
+          _diagnostics.value =
+            runner(
+              RunCoreDiagnosticsRequest(
+                budgetId = budgetId,
+                sinceDate = sinceDate,
+              )
+            )
+        }
+      } finally {
+        _isRunningDiagnostics.value = false
+      }
+    }
+  }
+
   private fun bindAuditStream() {
     if (depsInitialized) return
     depsInitialized = true
@@ -120,6 +151,7 @@ class AppViewModel
   data class Dependencies(
     val ynabPort: com.splitbridge.domain.port.YnabPort,
     val buildReviewProposal: suspend (BuildReviewProposalRequest) -> BuildReviewProposalResult,
+    val runCoreDiagnostics: (suspend (RunCoreDiagnosticsRequest) -> RunCoreDiagnosticsResult)? = null,
     val currentBudgetIdProvider: suspend () -> String?,
     val auditStream: kotlinx.coroutines.flow.Flow<List<ProcessedLinkEntity>>,
     val trainingExampleSaver: suspend (TrainingExampleEntity) -> Unit,

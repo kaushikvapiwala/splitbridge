@@ -19,9 +19,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.navigation.NavController
 import com.splitbridge.auth.OAuthProvider
 import com.splitbridge.core.ServiceLocator
@@ -34,15 +36,11 @@ fun SettingsScreen(navController: NavController) {
   services.init(navController.context.applicationContext)
 
   var ynabToken by remember { mutableStateOf("") }
-  var ynabClientId by remember { mutableStateOf("") }
-  var ynabClientSecret by remember { mutableStateOf("") }
   var budgetId by remember { mutableStateOf("") }
   var ccAccountId by remember { mutableStateOf("") }
 
   var splitwiseApiKey by remember { mutableStateOf("") }
   var splitwiseAccessToken by remember { mutableStateOf("") }
-  var splitwiseClientId by remember { mutableStateOf("") }
-  var splitwiseClientSecret by remember { mutableStateOf("") }
   var splitwiseGroupId by remember { mutableStateOf("") }
   var spouseUserId by remember { mutableStateOf("") }
   var status by remember { mutableStateOf("") }
@@ -51,15 +49,11 @@ fun SettingsScreen(navController: NavController) {
 
   LaunchedEffect(Unit) {
     ynabToken = services.settingsStore.ynabToken.first() ?: ""
-    ynabClientId = services.settingsStore.ynabOAuthClientId.first() ?: ""
-    ynabClientSecret = services.settingsStore.ynabOAuthClientSecret.first() ?: ""
     budgetId = services.settingsStore.ynabBudgetId.first() ?: ""
     ccAccountId = services.settingsStore.ynabCreditCardAccountId.first() ?: ""
 
     splitwiseApiKey = services.settingsStore.splitwiseApiKey.first() ?: ""
     splitwiseAccessToken = services.settingsStore.splitwiseAccessToken.first() ?: ""
-    splitwiseClientId = services.settingsStore.splitwiseOAuthClientId.first() ?: ""
-    splitwiseClientSecret = services.settingsStore.splitwiseOAuthClientSecret.first() ?: ""
     splitwiseGroupId = (services.settingsStore.splitwiseGroupId.first() ?: 0L).toString()
     spouseUserId = (services.settingsStore.splitwiseSpouseUserId.first() ?: 0L).toString()
   }
@@ -76,33 +70,20 @@ fun SettingsScreen(navController: NavController) {
       style = MaterialTheme.typography.titleMedium,
       color = MaterialTheme.colorScheme.primary
     )
-    
-    OutlinedTextField(
-      value = ynabClientId,
-      onValueChange = { ynabClientId = it },
-      label = { Text("OAuth Client ID") },
-      modifier = Modifier.fillMaxWidth()
-    )
-    OutlinedTextField(
-      value = ynabClientSecret,
-      onValueChange = { ynabClientSecret = it },
-      label = { Text("OAuth Client Secret (optional)") },
-      modifier = Modifier.fillMaxWidth()
-    )
+
     Button(
       modifier = Modifier.fillMaxWidth(),
       onClick = {
         scope.launch {
-          services.settingsStore.setYnabOAuthClientId(ynabClientId.trim())
-          services.settingsStore.setYnabOAuthClientSecret(ynabClientSecret.trim())
           runCatching { services.oauthManager.authorizationUri(OAuthProvider.YNAB) }
             .onSuccess { uri -> context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
             .onFailure { status = it.message ?: "Unable to start YNAB authorization." }
         }
       },
     ) {
-      Text("Connect YNAB")
+      Text(if (ynabToken.isNotBlank()) "Re-connect YNAB" else "Connect YNAB")
     }
+
     if (ynabToken.isNotBlank()) {
       Text(
         text = "YNAB connected",
@@ -129,32 +110,19 @@ fun SettingsScreen(navController: NavController) {
       color = MaterialTheme.colorScheme.primary
     )
 
-    OutlinedTextField(
-      value = splitwiseClientId,
-      onValueChange = { splitwiseClientId = it },
-      label = { Text("OAuth Client ID") },
-      modifier = Modifier.fillMaxWidth()
-    )
-    OutlinedTextField(
-      value = splitwiseClientSecret,
-      onValueChange = { splitwiseClientSecret = it },
-      label = { Text("OAuth Client Secret (optional)") },
-      modifier = Modifier.fillMaxWidth()
-    )
     Button(
       modifier = Modifier.fillMaxWidth(),
       onClick = {
         scope.launch {
-          services.settingsStore.setSplitwiseOAuthClientId(splitwiseClientId.trim())
-          services.settingsStore.setSplitwiseOAuthClientSecret(splitwiseClientSecret.trim())
           runCatching { services.oauthManager.authorizationUri(OAuthProvider.SPLITWISE) }
             .onSuccess { uri -> context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
             .onFailure { status = it.message ?: "Unable to start Splitwise authorization." }
         }
       },
     ) {
-      Text("Connect Splitwise")
+      Text(if (splitwiseAccessToken.isNotBlank()) "Re-connect Splitwise" else "Connect Splitwise")
     }
+
     if (splitwiseAccessToken.isNotBlank() || splitwiseApiKey.isNotBlank()) {
       Text(
         text = "Splitwise connected",
@@ -182,11 +150,7 @@ fun SettingsScreen(navController: NavController) {
           services.settingsStore.setYnabToken(ynabToken.trim())
           services.settingsStore.setYnabBudgetId(budgetId.trim())
           services.settingsStore.setYnabCreditCardAccountId(ccAccountId.trim())
-          services.settingsStore.setYnabOAuthClientId(ynabClientId.trim())
-          services.settingsStore.setYnabOAuthClientSecret(ynabClientSecret.trim())
           services.settingsStore.setSplitwiseApiKey(splitwiseApiKey.trim())
-          services.settingsStore.setSplitwiseOAuthClientId(splitwiseClientId.trim())
-          services.settingsStore.setSplitwiseOAuthClientSecret(splitwiseClientSecret.trim())
           services.settingsStore.setSplitwiseGroupId(splitwiseGroupId.toLongOrNull() ?: 0L)
           services.settingsStore.setSplitwiseSpouseUserId(spouseUserId.toLongOrNull() ?: 0L)
         }
@@ -205,7 +169,7 @@ fun SettingsScreen(navController: NavController) {
     }
 
     Text(
-      text = "Security note: OAuth opens the provider consent screen. SplitBridge stores returned access tokens locally on this device and never asks for account passwords.",
+      text = "Security note: OAuth opens the provider consent screen. SplitBridge stores returned access tokens locally on this device and never asks for account passwords or provider app credentials.",
       style = MaterialTheme.typography.bodySmall,
       color = MaterialTheme.colorScheme.onSurfaceVariant
     )

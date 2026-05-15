@@ -35,8 +35,9 @@ data class YnabTransaction(
   val amount: Long,
   val memo: String? = null,
   @SerialName("payee_name") val payeeName: String? = null,
+  @SerialName("category_id") val categoryId: String? = null,
+  @SerialName("category_name") val categoryName: String? = null,
   @SerialName("account_id") val accountId: String,
   @SerialName("cleared") val cleared: String? = null,
   @SerialName("approved") val approved: Boolean? = null,
 )
-

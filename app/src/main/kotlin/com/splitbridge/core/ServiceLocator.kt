@@ -5,7 +5,10 @@ import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFact
 import com.splitbridge.adapters.ml.CategorizerPortAdapter
 import com.splitbridge.adapters.splitwise.SplitwisePortAdapter
 import com.splitbridge.adapters.ynab.YnabPortAdapter
+import com.splitbridge.BuildConfig
+import com.splitbridge.auth.OAuthAppConfig
 import com.splitbridge.auth.OAuthManager
+import com.splitbridge.auth.OAuthProviderConfigResolver
 import com.splitbridge.auth.OAuthTokenApi
 import com.splitbridge.data.AppDatabase
 import com.splitbridge.data.SettingsStore
@@ -22,6 +25,7 @@ import com.splitbridge.domain.port.RuleStorePort
 import com.splitbridge.domain.port.SplitwisePort
 import com.splitbridge.domain.port.YnabPort
 import com.splitbridge.domain.usecase.BuildReviewProposalUseCase
+import com.splitbridge.domain.usecase.RunCoreDiagnosticsUseCase
 import kotlinx.serialization.ExperimentalSerializationApi
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -50,6 +54,8 @@ object ServiceLocator {
   lateinit var ruleStorePort: RuleStorePort
     private set
   lateinit var buildReviewProposalUseCase: BuildReviewProposalUseCase
+    private set
+  lateinit var runCoreDiagnosticsUseCase: RunCoreDiagnosticsUseCase
     private set
   lateinit var oauthManager: OAuthManager
     private set
@@ -95,11 +101,25 @@ object ServiceLocator {
 
     ynabRepository = YnabRepository(ynabApi, settingsStore)
     splitwiseRepository = SplitwiseRepository(splitwiseApi, settingsStore)
-    oauthManager = OAuthManager(settingsStore, oauthTokenApi)
+    oauthManager =
+      OAuthManager(
+        settingsStore = settingsStore,
+        tokenApi = oauthTokenApi,
+        configResolver =
+          OAuthProviderConfigResolver(
+            appConfig =
+              OAuthAppConfig(
+                ynabClientId = BuildConfig.YNAB_OAUTH_CLIENT_ID,
+                ynabClientSecret = BuildConfig.YNAB_OAUTH_CLIENT_SECRET,
+                splitwiseClientId = BuildConfig.SPLITWISE_OAUTH_CLIENT_ID,
+                splitwiseClientSecret = BuildConfig.SPLITWISE_OAUTH_CLIENT_SECRET,
+              )
+          ),
+      )
 
     categorizer =
       CompositeCategorizer(
-        primary = MlKitPromptCategorizer(context, db.trainingExampleDao()),
+        primary = MlKitPromptCategorizer(trainingDao = db.trainingExampleDao(), context = context),
         fallback = HeuristicCategorizer(db.trainingExampleDao()),
       )
 
@@ -112,6 +132,12 @@ object ServiceLocator {
         ynabPort = ynabPort,
         categorizerPort = categorizerPort,
         ruleStorePort = ruleStorePort,
+      )
+    runCoreDiagnosticsUseCase =
+      RunCoreDiagnosticsUseCase(
+        ynabPort = ynabPort,
+        splitwisePort = splitwisePort,
+        categorizerPort = categorizerPort,
       )
 
     initialized = true
