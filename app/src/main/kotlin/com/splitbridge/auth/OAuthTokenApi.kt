@@ -17,4 +17,14 @@ interface OAuthTokenApi {
     @Field("client_secret") clientSecret: String?,
     @Field("code_verifier") codeVerifier: String?,
   ): OAuthTokenResponse
+
+  @FormUrlEncoded
+  @POST
+  suspend fun refreshAccessToken(
+    @Url url: String,
+    @Field("grant_type") grantType: String = "refresh_token",
+    @Field("refresh_token") refreshToken: String,
+    @Field("client_id") clientId: String,
+    @Field("client_secret") clientSecret: String?,
+  ): OAuthTokenResponse
 }

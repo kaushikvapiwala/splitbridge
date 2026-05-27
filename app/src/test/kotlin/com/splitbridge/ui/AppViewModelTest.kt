@@ -71,6 +71,11 @@ class AppViewModelTest {
           auditStream = flowOf(emptyList<ProcessedLinkEntity>()),
           trainingExampleSaver = {},
           clock = { 1000L },
+          listGroups = { emptyList() },
+          approvedProposalsStream = flowOf(emptyList()),
+          bootstrapContext = {},
+          getMerchantContextCount = { 0 },
+          autoCategorizeEnabled = flowOf(false)
         )
       )
     vm.refresh()
@@ -121,6 +126,11 @@ class AppViewModelTest {
           auditStream = flowOf(emptyList<ProcessedLinkEntity>()),
           trainingExampleSaver = {},
           clock = { 1000L },
+          listGroups = { emptyList() },
+          approvedProposalsStream = flowOf(emptyList()),
+          bootstrapContext = {},
+          getMerchantContextCount = { 0 },
+          autoCategorizeEnabled = flowOf(false)
         )
       )
     vm.refresh()
@@ -161,6 +171,11 @@ class AppViewModelTest {
           auditStream = flowOf(emptyList<ProcessedLinkEntity>()),
           trainingExampleSaver = { saved += it },
           clock = { 7777L },
+          listGroups = { emptyList() },
+          approvedProposalsStream = flowOf(emptyList()),
+          bootstrapContext = {},
+          getMerchantContextCount = { 0 },
+          autoCategorizeEnabled = flowOf(false)
         )
       )
     vm.refresh()

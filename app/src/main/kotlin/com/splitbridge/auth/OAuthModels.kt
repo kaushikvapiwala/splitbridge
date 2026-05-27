@@ -92,7 +92,13 @@ data class StoredOAuthToken(
   val accessToken: String,
   val refreshToken: String?,
   val expiresAtEpochSeconds: Long?,
-)
+) {
+  fun isExpired(nowSeconds: Long): Boolean {
+    if (expiresAtEpochSeconds == null) return false
+    // Buffer of 60 seconds to be safe
+    return nowSeconds >= (expiresAtEpochSeconds - 60)
+  }
+}
 
 private fun List<Pair<String, String>>.toFormBody(): String =
   joinToString("&") { (key, value) -> "${key.urlEncode()}=${value.urlEncode()}" }

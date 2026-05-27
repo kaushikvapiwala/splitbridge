@@ -25,10 +25,13 @@ You are helping categorize a YNAB credit-card transaction by splitting it into Y
 
 Return ONLY valid JSON, with this schema:
 {
-  "confidence": number,  // 0.0 to 1.0
+  "confidence": number,  // 0.0 to 1.0. Set > 0.8 only if you are certain.
   "splits": [ { "categoryId": string, "amountMilliunits": integer } ],
-  "question": string|null // ask a clarifying question if needed
+  "alternatives": [ { "categoryId": string, "reason": string } ], // Up to 3 other likely categories
+  "question": string|null
 }
+
+IMPORTANT: Even if confidence is high, ALWAYS provide 2-3 likely alternative categories in the "alternatives" array.
 
 Constraints:
 - The sum of all "amountMilliunits" must equal ${tx.amountMilliunits}.

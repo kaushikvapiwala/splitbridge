@@ -33,5 +33,10 @@ interface SplitwiseApi {
     @Header("Authorization") auth: String,
     @Query("limit") limit: Int,
   ): SplitwiseResponse<SplitwiseExpensesData>
+
+  @GET("get_groups")
+  suspend fun listGroups(
+    @Header("Authorization") auth: String,
+  ): SplitwiseGroupsData
 }
 

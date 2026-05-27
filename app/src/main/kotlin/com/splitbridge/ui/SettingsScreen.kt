@@ -3,6 +3,7 @@ package com.splitbridge.ui
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -11,6 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,7 +25,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.collectAsState
 import androidx.core.net.toUri
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.splitbridge.auth.OAuthProvider
 import com.splitbridge.core.ServiceLocator
@@ -31,31 +35,18 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 @Composable
-fun SettingsScreen(navController: NavController) {
+fun SettingsScreen(navController: NavController, vm: AppViewModel = hiltViewModel()) {
   val services = ServiceLocator
   services.init(navController.context.applicationContext)
 
-  var ynabToken by remember { mutableStateOf("") }
+  val isBootstrapping by vm.isBootstrapping.collectAsState()
   var budgetId by remember { mutableStateOf("") }
-  var ccAccountId by remember { mutableStateOf("") }
-
-  var splitwiseApiKey by remember { mutableStateOf("") }
-  var splitwiseAccessToken by remember { mutableStateOf("") }
-  var splitwiseGroupId by remember { mutableStateOf("") }
-  var spouseUserId by remember { mutableStateOf("") }
   var status by remember { mutableStateOf("") }
   val scope = rememberCoroutineScope()
   val context = LocalContext.current
 
   LaunchedEffect(Unit) {
-    ynabToken = services.settingsStore.ynabToken.first() ?: ""
     budgetId = services.settingsStore.ynabBudgetId.first() ?: ""
-    ccAccountId = services.settingsStore.ynabCreditCardAccountId.first() ?: ""
-
-    splitwiseApiKey = services.settingsStore.splitwiseApiKey.first() ?: ""
-    splitwiseAccessToken = services.settingsStore.splitwiseAccessToken.first() ?: ""
-    splitwiseGroupId = (services.settingsStore.splitwiseGroupId.first() ?: 0L).toString()
-    spouseUserId = (services.settingsStore.splitwiseSpouseUserId.first() ?: 0L).toString()
   }
 
   Column(
@@ -66,7 +57,7 @@ fun SettingsScreen(navController: NavController) {
     verticalArrangement = Arrangement.spacedBy(16.dp)
   ) {
     Text(
-      text = "YNAB Configuration",
+      text = "Connections",
       style = MaterialTheme.typography.titleMedium,
       color = MaterialTheme.colorScheme.primary
     )
@@ -81,34 +72,8 @@ fun SettingsScreen(navController: NavController) {
         }
       },
     ) {
-      Text(if (ynabToken.isNotBlank()) "Re-connect YNAB" else "Connect YNAB")
+      Text("Connect YNAB")
     }
-
-    if (ynabToken.isNotBlank()) {
-      Text(
-        text = "YNAB connected",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.primary,
-      )
-    }
-    OutlinedTextField(
-      value = budgetId,
-      onValueChange = { budgetId = it },
-      label = { Text("Budget ID") },
-      modifier = Modifier.fillMaxWidth()
-    )
-    OutlinedTextField(
-      value = ccAccountId,
-      onValueChange = { ccAccountId = it },
-      label = { Text("Credit Card Account ID") },
-      modifier = Modifier.fillMaxWidth()
-    )
-
-    Text(
-      text = "Splitwise Configuration",
-      style = MaterialTheme.typography.titleMedium,
-      color = MaterialTheme.colorScheme.primary
-    )
 
     Button(
       modifier = Modifier.fillMaxWidth(),
@@ -120,44 +85,90 @@ fun SettingsScreen(navController: NavController) {
         }
       },
     ) {
-      Text(if (splitwiseAccessToken.isNotBlank()) "Re-connect Splitwise" else "Connect Splitwise")
+      Text("Connect Splitwise")
     }
 
-    if (splitwiseAccessToken.isNotBlank() || splitwiseApiKey.isNotBlank()) {
-      Text(
-        text = "Splitwise connected",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.primary,
+    Text(
+      text = "Configuration",
+      style = MaterialTheme.typography.titleMedium,
+      color = MaterialTheme.colorScheme.primary
+    )
+
+    OutlinedTextField(
+      value = budgetId,
+      onValueChange = { budgetId = it },
+      label = { Text("YNAB Budget ID (use 'last-used' for default)") },
+      modifier = Modifier.fillMaxWidth()
+    )
+
+    val autoCategorizeEnabled by vm.autoCategorizeEnabled.collectAsState()
+
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.SpaceBetween,
+      verticalAlignment = Alignment.CenterVertically
+    ) {
+      Column(modifier = Modifier.weight(1f)) {
+        Text(text = "Auto-Categorize (LLM)", style = MaterialTheme.typography.bodyLarge)
+        Text(
+          text = "Asynchronously determine categories using on-device AI.",
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+      }
+      Switch(
+        checked = autoCategorizeEnabled,
+        onCheckedChange = { scope.launch { services.settingsStore.setAutoCategorizeEnabled(it) } }
       )
     }
-    OutlinedTextField(
-      value = splitwiseGroupId,
-      onValueChange = { splitwiseGroupId = it },
-      label = { Text("Group ID") },
-      modifier = Modifier.fillMaxWidth()
-    )
-    OutlinedTextField(
-      value = spouseUserId,
-      onValueChange = { spouseUserId = it },
-      label = { Text("Spouse User ID") },
-      modifier = Modifier.fillMaxWidth()
-    )
 
     Button(
       modifier = Modifier.fillMaxWidth(),
       onClick = {
         scope.launch {
-          services.settingsStore.setYnabToken(ynabToken.trim())
           services.settingsStore.setYnabBudgetId(budgetId.trim())
-          services.settingsStore.setYnabCreditCardAccountId(ccAccountId.trim())
-          services.settingsStore.setSplitwiseApiKey(splitwiseApiKey.trim())
-          services.settingsStore.setSplitwiseGroupId(splitwiseGroupId.toLongOrNull() ?: 0L)
-          services.settingsStore.setSplitwiseSpouseUserId(spouseUserId.toLongOrNull() ?: 0L)
         }
         navController.popBackStack()
       }
     ) {
       Text("Save Settings")
+    }
+
+    val merchantContextCount by vm.merchantContextCount.collectAsState()
+
+    Text(
+      text = "Context Bootstrap",
+      style = MaterialTheme.typography.titleMedium,
+      color = MaterialTheme.colorScheme.primary
+    )
+
+    Text(
+      text = "Active Merchant Memory: $merchantContextCount merchants",
+      style = MaterialTheme.typography.bodySmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+
+    var showSuccess by remember { mutableStateOf(false) }
+
+    Button(
+      modifier = Modifier.fillMaxWidth(),
+      enabled = !isBootstrapping,
+      onClick = {
+        scope.launch {
+          vm.bootstrapHistory()
+          showSuccess = true
+        }
+      }
+    ) {
+      Text(if (isBootstrapping) "Syncing History..." else "Sync YNAB History (6 Months)")
+    }
+
+    if (showSuccess) {
+      Text(
+        text = "Sync successful! AI is now using your YNAB history for suggestions.",
+        color = MaterialTheme.colorScheme.primary,
+        style = MaterialTheme.typography.bodyMedium
+      )
     }
 
     if (status.isNotBlank()) {

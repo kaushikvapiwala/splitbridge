@@ -15,6 +15,12 @@ data class ImportedTransactionRef(
   val amountMilliunits: Long,
   val categoryId: String? = null,
   val categoryName: String? = null,
+  val approved: Boolean = false,
+)
+
+data class SplitAmount(
+  val categoryId: String,
+  val amountMilliunits: Long,
 )
 
 data class CategorizationInput(
@@ -25,14 +31,33 @@ data class CategorizationInput(
   val amountMilliunits: Long,
 )
 
+data class GroupRef(
+  val id: Long,
+  val name: String,
+)
+
 interface YnabPort {
   suspend fun listCategories(budgetId: String): List<CategoryRef>
 
-  suspend fun listRecentCreditCardTransactions(sinceDate: String?): List<ImportedTransactionRef>
+  suspend fun listRecentCreditCardTransactions(budgetId: String, sinceDate: String?): List<ImportedTransactionRef>
+
+  suspend fun updateTransactionWithSplits(
+    budgetId: String,
+    transactionId: String,
+    splits: List<SplitAmount>,
+  )
 }
 
 interface SplitwisePort {
   suspend fun currentUserId(): Long?
+  suspend fun listGroups(): List<GroupRef>
+
+  suspend fun createSimpleExpense(
+    groupId: Long,
+    costMilliunits: Long,
+    description: String,
+    ratio: Float,
+  ): Long? // returns expenseId
 }
 
 interface CategorizerPort {

@@ -11,6 +11,8 @@ import com.splitbridge.auth.OAuthManager
 import com.splitbridge.auth.OAuthProviderConfigResolver
 import com.splitbridge.auth.OAuthTokenApi
 import com.splitbridge.core.AppJson
+import com.splitbridge.data.ApprovedProposalDao
+import com.splitbridge.data.MerchantContextDao
 import com.splitbridge.data.AppDatabase
 import com.splitbridge.data.ProcessedLinkDao
 import com.splitbridge.data.SettingsStore
@@ -28,6 +30,8 @@ import com.splitbridge.domain.port.SplitwisePort
 import com.splitbridge.domain.port.YnabPort
 import com.splitbridge.domain.usecase.BuildReviewProposalUseCase
 import com.splitbridge.domain.usecase.RunCoreDiagnosticsUseCase
+import com.splitbridge.domain.usecase.SyncTransactionUseCase
+import com.splitbridge.domain.usecase.BootstrapContextUseCase
 import com.splitbridge.ml.CompositeCategorizer
 import com.splitbridge.ml.HeuristicCategorizer
 import com.splitbridge.ml.MlKitPromptCategorizer
@@ -70,6 +74,16 @@ object AppGraphModule {
   fun provideTrainingExampleDao(
     db: AppDatabase,
   ): TrainingExampleDao = db.trainingExampleDao()
+
+  @Provides
+  fun provideApprovedProposalDao(
+    db: AppDatabase,
+  ): ApprovedProposalDao = db.approvedProposalDao()
+
+  @Provides
+  fun provideMerchantContextDao(
+    db: AppDatabase,
+  ): MerchantContextDao = db.merchantContextDao()
 
   @Provides
   @Singleton
@@ -161,23 +175,30 @@ object AppGraphModule {
   fun provideYnabRepository(
     api: YnabApi,
     settingsStore: SettingsStore,
-  ): YnabRepository = YnabRepository(api, settingsStore)
+    oauthManager: OAuthManager,
+  ): YnabRepository = YnabRepository(api, settingsStore, oauthManager)
 
   @Provides
   @Singleton
   fun provideSplitwiseRepository(
     api: SplitwiseApi,
     settingsStore: SettingsStore,
-  ): SplitwiseRepository = SplitwiseRepository(api, settingsStore)
+    oauthManager: OAuthManager,
+  ): SplitwiseRepository = SplitwiseRepository(api, settingsStore, oauthManager)
 
   @Provides
   @Singleton
   fun provideCategorizer(
     @ApplicationContext context: Context,
     trainingExampleDao: TrainingExampleDao,
+    merchantContextDao: MerchantContextDao,
   ): Categorizer =
     CompositeCategorizer(
-      primary = MlKitPromptCategorizer(trainingDao = trainingExampleDao, context = context),
+      primary = MlKitPromptCategorizer(
+        trainingDao = trainingExampleDao,
+        merchantContextDao = merchantContextDao,
+        context = context
+      ),
       fallback = HeuristicCategorizer(trainingExampleDao),
     )
 
@@ -222,6 +243,34 @@ object AppGraphModule {
 
   @Provides
   @Singleton
+  fun provideSyncTransactionUseCase(
+    ynabPort: YnabPort,
+    splitwisePort: SplitwisePort,
+    approvedProposalDao: ApprovedProposalDao,
+    trainingExampleDao: TrainingExampleDao,
+    clockPort: ClockPort,
+  ): SyncTransactionUseCase =
+    SyncTransactionUseCase(
+      ynabPort = ynabPort,
+      splitwisePort = splitwisePort,
+      approvedProposalDao = approvedProposalDao,
+      trainingExampleDao = trainingExampleDao,
+      clock = clockPort,
+    )
+
+  @Provides
+  @Singleton
+  fun provideBootstrapContextUseCase(
+    ynabPort: YnabPort,
+    merchantContextDao: MerchantContextDao,
+  ): BootstrapContextUseCase =
+    BootstrapContextUseCase(
+      ynabPort = ynabPort,
+      merchantContextDao = merchantContextDao,
+    )
+
+  @Provides
+  @Singleton
   fun provideRunCoreDiagnosticsUseCase(
     ynabPort: YnabPort,
     splitwisePort: SplitwisePort,
@@ -236,21 +285,32 @@ object AppGraphModule {
   @Provides
   fun provideAppViewModelDependencies(
     ynabPort: YnabPort,
+    splitwisePort: SplitwisePort,
     buildReviewProposalUseCase: BuildReviewProposalUseCase,
     runCoreDiagnosticsUseCase: RunCoreDiagnosticsUseCase,
     settingsStore: SettingsStore,
     processedLinkDao: ProcessedLinkDao,
     trainingExampleDao: TrainingExampleDao,
     clockPort: ClockPort,
+    syncTransactionUseCase: SyncTransactionUseCase,
+    approvedProposalDao: ApprovedProposalDao,
+    bootstrapContextUseCase: BootstrapContextUseCase,
+    merchantContextDao: MerchantContextDao,
   ): AppViewModel.Dependencies =
     AppViewModel.Dependencies(
       ynabPort = ynabPort,
       buildReviewProposal = { request -> buildReviewProposalUseCase(request) },
       runCoreDiagnostics = { request -> runCoreDiagnosticsUseCase(request) },
+      syncTransaction = { request -> syncTransactionUseCase(request) },
+      bootstrapContext = { budgetId -> bootstrapContextUseCase(budgetId) },
       currentBudgetIdProvider = { settingsStore.ynabBudgetId.firstOrNull() },
       auditStream = processedLinkDao.latest(),
       trainingExampleSaver = { example -> trainingExampleDao.insert(example) },
       clock = { clockPort.nowEpochMillis() },
+      listGroups = { splitwisePort.listGroups() },
+      approvedProposalsStream = approvedProposalDao.allProposals(),
+      getMerchantContextCount = { merchantContextDao.count() },
+      autoCategorizeEnabled = settingsStore.autoCategorizeEnabled
     )
 }
 

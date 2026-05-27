@@ -44,7 +44,7 @@ class RunCoreDiagnosticsUseCase(
     val ynab =
       runCatching {
         categories = ynabPort.listCategories(request.budgetId)
-        transactions = ynabPort.listRecentCreditCardTransactions(request.sinceDate)
+        transactions = ynabPort.listRecentCreditCardTransactions(request.budgetId, request.sinceDate)
         DiagnosticCheck(
           name = "YNAB",
           status = DiagnosticStatus.SUCCESS,

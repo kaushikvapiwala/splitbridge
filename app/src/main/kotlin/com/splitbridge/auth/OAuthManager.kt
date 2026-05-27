@@ -48,6 +48,33 @@ class OAuthManager(
     settingsStore.clearPendingOAuth(provider)
     return true
   }
+
+  suspend fun getValidAccessToken(provider: OAuthProvider): String? {
+    val stored = settingsStore.getOAuthToken(provider) ?: return null
+    if (!stored.isExpired(clock())) {
+      return stored.accessToken
+    }
+
+    val refreshToken = stored.refreshToken ?: return null
+    com.splitbridge.core.AppLog.d("OAuthManager", "Refreshing access token for ${provider.id}")
+
+    return try {
+      val config = configResolver.resolve(provider = provider, legacy = settingsStore.legacyOAuthCredentials(provider))
+      val response =
+        tokenApi.refreshAccessToken(
+          url = config.tokenEndpoint,
+          refreshToken = refreshToken,
+          clientId = config.clientId,
+          clientSecret = config.clientSecret?.takeIf { it.isNotBlank() },
+        )
+      val newToken = response.toStoredToken(issuedAtEpochSeconds = clock())
+      settingsStore.setOAuthToken(provider, newToken)
+      newToken.accessToken
+    } catch (e: Exception) {
+      com.splitbridge.core.AppLog.e("OAuthManager", "Failed to refresh token for ${provider.id}", e)
+      null
+    }
+  }
 }
 
 data class PendingOAuth(

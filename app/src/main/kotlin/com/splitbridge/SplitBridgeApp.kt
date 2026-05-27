@@ -41,30 +41,18 @@ import androidx.navigation.compose.rememberNavController
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.splitbridge.core.ServiceLocator
 import com.splitbridge.ui.AppViewModel
-import com.splitbridge.ui.AuditScreen
-import com.splitbridge.ui.BatchesScreen
-import com.splitbridge.ui.DiagnosticsScreen
 import com.splitbridge.ui.InboxScreen
 import com.splitbridge.ui.LoginScreen
 import com.splitbridge.ui.ReviewScreen
 import com.splitbridge.ui.SettingsScreen
-import com.splitbridge.ui.SubmitScreen
 
 sealed class Screen(val route: String, val label: String, val icon: @Composable () -> Unit) {
     object Login : Screen("login", "Login", { Icon(Icons.Default.Build, contentDescription = null) })
     object Inbox : Screen("inbox", "Inbox", { Icon(Icons.Default.Inbox, contentDescription = null) })
-    object Batches : Screen("batches", "Batches", { Icon(Icons.Default.Layers, contentDescription = null) })
-    object Submit : Screen("submit", "Submit", { Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null) })
-    object Audit : Screen("audit", "Audit", { Icon(Icons.Default.History, contentDescription = null) })
-    object Diagnostics : Screen("diagnostics", "Core", { Icon(Icons.Default.Build, contentDescription = null) })
 }
 
 val navItems = listOf(
     Screen.Inbox,
-    Screen.Batches,
-    Screen.Submit,
-    Screen.Audit,
-    Screen.Diagnostics,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -83,9 +71,9 @@ fun SplitBridgeApp() {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
-    
+
     val currentRoute = currentDestination?.route
-    
+
     // If not loaded yet, show nothing to avoid the flash
     if (!isAuthLoaded) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {}
@@ -97,10 +85,6 @@ fun SplitBridgeApp() {
 
     val title = when {
         currentRoute == Screen.Inbox.route -> "Inbox"
-        currentRoute == Screen.Batches.route -> "Batches"
-        currentRoute == Screen.Submit.route -> "Submit"
-        currentRoute == Screen.Audit.route -> "Audit"
-        currentRoute == Screen.Diagnostics.route -> "Core"
         currentRoute == Screen.Login.route -> stringResource(R.string.app_name)
         currentRoute?.startsWith("review") == true -> "Review Transaction"
         currentRoute == "settings" -> "Settings"
@@ -113,11 +97,11 @@ fun SplitBridgeApp() {
                 topBar = {
                   if (showAppChrome) {
                     TopAppBar(
-                        title = { 
+                        title = {
                             Text(
                                 text = title,
                                 fontWeight = FontWeight.SemiBold
-                            ) 
+                            )
                         },
                         navigationIcon = {
                             if (!isPrimaryDest) {
@@ -128,11 +112,11 @@ fun SplitBridgeApp() {
                         },
                         actions = {
                             var showMenu by remember { mutableStateOf(false) }
-                            
+
                             IconButton(onClick = { showMenu = !showMenu }) {
                                 Icon(Icons.Default.MoreVert, contentDescription = "More actions")
                             }
-                            
+
                             DropdownMenu(
                                 expanded = showMenu,
                                 onDismissRequest = { showMenu = false }
@@ -187,16 +171,28 @@ fun SplitBridgeApp() {
                             },
                         )
                     }
-                    composable(Screen.Inbox.route) { 
+                    composable(Screen.Inbox.route) {
                         val vm: AppViewModel = hiltViewModel()
                         val txs by vm.transactions.collectAsState()
                         val isRefreshing by vm.isRefreshing.collectAsState()
-                        InboxScreen(navController, txs, isRefreshing, onRefresh = { vm.refresh() }) 
+                        val approvedProposals by vm.approvedProposals.collectAsState()
+                        val syncStatuses = approvedProposals.associate { it.ynabTransactionId to it.status }
+                        val suggestions by vm.suggestions.collectAsState()
+                        val categories by vm.categories.collectAsState()
+
+                        InboxScreen(
+                            navController = navController, 
+                            txs = txs, 
+                            syncStatuses = syncStatuses,
+                            suggestions = suggestions,
+                            categories = categories,
+                            isRefreshing = isRefreshing, 
+                            onRefresh = { vm.refresh() },
+                            onApprove = { txId, catId -> 
+                                vm.syncTransaction(txId, catId, null, 1.0f)
+                            }
+                        )
                     }
-                    composable(Screen.Batches.route) { BatchesScreen(navController) }
-                    composable(Screen.Submit.route) { SubmitScreen(navController) }
-                    composable(Screen.Audit.route) { AuditScreen(navController) }
-                    composable(Screen.Diagnostics.route) { DiagnosticsScreen(navController) }
                     
                     composable("review/{transactionId}") { backStackEntry ->
                         val transactionId = backStackEntry.arguments?.getString("transactionId").orEmpty()

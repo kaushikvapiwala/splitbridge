@@ -5,6 +5,7 @@ import com.splitbridge.domain.Categorizer
 import com.splitbridge.domain.TransactionContext
 import com.splitbridge.domain.model.ProposedSplit
 import com.splitbridge.domain.model.SplitProposal
+import com.splitbridge.domain.model.AlternativeCategoryProposal
 import com.splitbridge.domain.port.CategorizationInput
 import com.splitbridge.domain.port.CategorizerPort
 import com.splitbridge.domain.port.CategoryRef
@@ -37,6 +38,10 @@ class CategorizerPortAdapter(
       splits =
         suggestion.splits.map {
           ProposedSplit(categoryId = it.categoryId, amountMilliunits = it.amountMilliunits)
+        },
+      alternatives =
+        suggestion.alternatives.map {
+          AlternativeCategoryProposal(categoryId = it.categoryId, reason = it.reason)
         },
       question = suggestion.question,
     )

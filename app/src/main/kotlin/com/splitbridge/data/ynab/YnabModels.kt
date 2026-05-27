@@ -41,3 +41,29 @@ data class YnabTransaction(
   @SerialName("cleared") val cleared: String? = null,
   @SerialName("approved") val approved: Boolean? = null,
 )
+
+@Serializable
+data class YnabUpdateTransactionWrapper(
+  val transaction: YnabSaveTransaction
+)
+
+@Serializable
+data class YnabSaveTransaction(
+  @SerialName("category_id") val categoryId: String? = null,
+  val memo: String? = null,
+  val approved: Boolean? = null,
+  val cleared: String? = null,
+  @SerialName("subtransactions") val subtransactions: List<YnabSubtransaction>? = null,
+)
+
+@Serializable
+data class YnabSubtransaction(
+  @SerialName("amount") val amount: Long,
+  @SerialName("category_id") val categoryId: String? = null,
+  val memo: String? = null,
+)
+
+@Serializable
+data class YnabTransactionWrapper(
+  val transaction: YnabTransaction
+)

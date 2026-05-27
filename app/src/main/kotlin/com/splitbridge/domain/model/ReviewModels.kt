@@ -3,7 +3,13 @@ package com.splitbridge.domain.model
 data class SplitProposal(
   val confidence: Double,
   val splits: List<ProposedSplit>,
+  val alternatives: List<AlternativeCategoryProposal> = emptyList(),
   val question: String?,
+)
+
+data class AlternativeCategoryProposal(
+  val categoryId: String,
+  val reason: String,
 )
 
 data class ProposedSplit(

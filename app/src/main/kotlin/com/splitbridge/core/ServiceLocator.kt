@@ -99,8 +99,6 @@ object ServiceLocator {
     val splitwiseApi = splitwiseRetrofit.create(SplitwiseApi::class.java)
     val oauthTokenApi = oauthRetrofit.create(OAuthTokenApi::class.java)
 
-    ynabRepository = YnabRepository(ynabApi, settingsStore)
-    splitwiseRepository = SplitwiseRepository(splitwiseApi, settingsStore)
     oauthManager =
       OAuthManager(
         settingsStore = settingsStore,
@@ -117,9 +115,17 @@ object ServiceLocator {
           ),
       )
 
+    ynabRepository = YnabRepository(ynabApi, settingsStore, oauthManager)
+    splitwiseRepository = SplitwiseRepository(splitwiseApi, settingsStore, oauthManager)
+
     categorizer =
       CompositeCategorizer(
-        primary = MlKitPromptCategorizer(trainingDao = db.trainingExampleDao(), context = context),
+        primary =
+          MlKitPromptCategorizer(
+            trainingDao = db.trainingExampleDao(),
+            merchantContextDao = db.merchantContextDao(),
+            context = context,
+          ),
         fallback = HeuristicCategorizer(db.trainingExampleDao()),
       )
 

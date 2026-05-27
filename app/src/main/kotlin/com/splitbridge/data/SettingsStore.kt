@@ -1,6 +1,7 @@
 package com.splitbridge.data
 
 import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -36,6 +37,7 @@ class SettingsStore(private val context: Context) {
     val splitwiseOAuthCodeVerifier = stringPreferencesKey("splitwise_oauth_code_verifier")
     val splitwiseGroupId = longPreferencesKey("splitwise_group_id")
     val splitwiseSpouseUserId = longPreferencesKey("splitwise_spouse_user_id")
+    val autoCategorizeEnabled = booleanPreferencesKey("auto_categorize_enabled")
   }
 
   val ynabToken: Flow<String?> = context.dataStore.data.map { it[Keys.ynabToken] }
@@ -62,6 +64,8 @@ class SettingsStore(private val context: Context) {
   val splitwiseGroupId: Flow<Long?> = context.dataStore.data.map { it[Keys.splitwiseGroupId] }
   val splitwiseSpouseUserId: Flow<Long?> =
     context.dataStore.data.map { it[Keys.splitwiseSpouseUserId] }
+  val autoCategorizeEnabled: Flow<Boolean> =
+    context.dataStore.data.map { it[Keys.autoCategorizeEnabled] ?: false }
 
   suspend fun setYnabToken(token: String) = context.dataStore.edit { it[Keys.ynabToken] = token }
 
@@ -89,6 +93,9 @@ class SettingsStore(private val context: Context) {
 
   suspend fun setSplitwiseSpouseUserId(id: Long) =
     context.dataStore.edit { it[Keys.splitwiseSpouseUserId] = id }
+
+  suspend fun setAutoCategorizeEnabled(enabled: Boolean) =
+    context.dataStore.edit { it[Keys.autoCategorizeEnabled] = enabled }
 
   suspend fun ynabOAuthClientId(): String = ynabOAuthClientId.first().orEmpty()
 
@@ -144,6 +151,29 @@ class SettingsStore(private val context: Context) {
           it.remove(Keys.splitwiseOAuthState)
           it.remove(Keys.splitwiseOAuthCodeVerifier)
         }
+      }
+    }
+  }
+
+  suspend fun getOAuthToken(provider: OAuthProvider): StoredOAuthToken? {
+    val prefs = context.dataStore.data.first()
+    return when (provider) {
+      OAuthProvider.YNAB -> {
+        val access = prefs[Keys.ynabToken] ?: return null
+        StoredOAuthToken(
+          accessToken = access,
+          refreshToken = prefs[Keys.ynabRefreshToken],
+          expiresAtEpochSeconds = prefs[Keys.ynabTokenExpiresAt]
+        )
+      }
+
+      OAuthProvider.SPLITWISE -> {
+        val access = prefs[Keys.splitwiseAccessToken] ?: return null
+        StoredOAuthToken(
+          accessToken = access,
+          refreshToken = prefs[Keys.splitwiseRefreshToken],
+          expiresAtEpochSeconds = prefs[Keys.splitwiseTokenExpiresAt]
+        )
       }
     }
   }

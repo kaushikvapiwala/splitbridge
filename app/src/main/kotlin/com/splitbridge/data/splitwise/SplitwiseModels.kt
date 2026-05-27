@@ -13,6 +13,15 @@ import kotlinx.serialization.Serializable
 
 @Serializable data class SplitwiseExpensesData(@SerialName("expenses") val expenses: List<SplitwiseExpense>)
 
+@Serializable data class SplitwiseGroupsData(@SerialName("groups") val groups: List<SplitwiseGroup>)
+
+@Serializable
+data class SplitwiseGroup(
+  val id: Long,
+  val name: String,
+  val members: List<SplitwiseUser>? = null,
+)
+
 @Serializable
 data class SplitwiseExpense(
   val id: Long,

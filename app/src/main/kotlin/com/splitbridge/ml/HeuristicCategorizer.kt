@@ -21,7 +21,7 @@ class HeuristicCategorizer(private val trainingDao: TrainingExampleDao) : Catego
             .decodeFromJsonElement<List<SuggestedSplit>>(
               AppJson.parseToJsonElement(example.jsonSplits)
             )
-        return SplitSuggestion(confidence = 0.65, splits = splits)
+        return SplitSuggestion(confidence = 0.85, splits = splits)
       }
     }
 
